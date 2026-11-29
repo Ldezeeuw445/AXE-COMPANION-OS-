@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { HeroSmoke } from "@/components/marketing/smoke/HeroSmoke";
 import {
   LANDING_CAPTURE_NOTE,
   LANDING_HERO,
@@ -37,6 +38,7 @@ export function LaunchHeroExperience() {
       />
       <div className="axe-launch-hero-grid" aria-hidden />
       <div className="axe-launch-hero-grid-hot" aria-hidden />
+      <HeroSmoke />
 
       <div className="relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-10 md:pt-16">
         <div className="mx-auto max-w-3xl text-center">

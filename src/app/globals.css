@@ -4000,3 +4000,8 @@ body.axe-embed-demo.axe-embed-phone .tos-shell-mobile-nav {
   background: linear-gradient(90deg, rgba(214, 223, 239, 0.92), rgba(118, 166, 255, 0.96));
   box-shadow: 0 0 16px rgba(118, 166, 255, 0.16);
 }
+
+/* GPU smoke over the hero (HeroSmoke.tsx); none for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .axe-hero-smoke { display: none; }
+}
