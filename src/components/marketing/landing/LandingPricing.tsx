@@ -86,17 +86,30 @@ export function LandingPricing({ catalog }: Props) {
                   </p>
                 ))}
 
-                <Link
-                  href={tier.priceEurMonthly ? LANDING_CHECKOUT_HREF : "/signup"}
-                  data-landing-checkout={tier.id}
-                  className={
-                    highlight
-                      ? "axe-landing-cta mt-5 inline-flex h-10 items-center justify-center rounded-full bg-gradient-to-r from-cyan-400 to-teal-400 px-5 text-xs font-semibold text-[#04161B] shadow-[0_10px_30px_-10px_rgba(34,211,238,0.55)] transition hover:from-cyan-300 hover:to-teal-300"
-                      : "mt-5 inline-flex h-10 items-center justify-center rounded-full border border-white/12 bg-white/[0.03] px-5 text-xs font-medium text-white transition hover:border-cyan-300/30 hover:bg-cyan-300/[0.06] hover:text-cyan-100"
-                  }
-                >
-                  {tier.priceEurMonthly ? `Choose ${tier.label}` : "Start free"}
-                </Link>
+                {/* Only one of Founder and Elite is for sale: Elite opens when the 100 Founder
+                    seats are gone (the Trading OS landing says the same). */}
+                {(tier.id === "elite" && !catalog?.eliteAvailable) ||
+                (tier.id === "founder" && catalog && !catalog.founderAvailable) ? (
+                  <span
+                    aria-disabled="true"
+                    data-landing-checkout-locked={tier.id}
+                    className="mt-5 inline-flex h-10 cursor-not-allowed items-center justify-center rounded-full border border-white/8 px-5 text-xs font-medium text-white/40"
+                  >
+                    {tier.id === "elite" ? "Opens after Founder" : "Founder is sold out"}
+                  </span>
+                ) : (
+                  <Link
+                    href={tier.priceEurMonthly ? LANDING_CHECKOUT_HREF : "/signup"}
+                    data-landing-checkout={tier.id}
+                    className={
+                      highlight
+                        ? "axe-landing-cta mt-5 inline-flex h-10 items-center justify-center rounded-full bg-gradient-to-r from-cyan-400 to-teal-400 px-5 text-xs font-semibold text-[#04161B] shadow-[0_10px_30px_-10px_rgba(34,211,238,0.55)] transition hover:from-cyan-300 hover:to-teal-300"
+                        : "mt-5 inline-flex h-10 items-center justify-center rounded-full border border-white/12 bg-white/[0.03] px-5 text-xs font-medium text-white transition hover:border-cyan-300/30 hover:bg-cyan-300/[0.06] hover:text-cyan-100"
+                    }
+                  >
+                    {tier.priceEurMonthly ? `Choose ${tier.label}` : "Start free"}
+                  </Link>
+                )}
               </div>
             );
           })}
