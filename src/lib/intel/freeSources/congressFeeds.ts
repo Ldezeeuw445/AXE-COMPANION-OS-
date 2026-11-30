@@ -8,10 +8,10 @@
  * `npm run typecheck` nor covered by `npm test` — which is how four copies of
  * `isPurchase ? "BUY" : "SELL"` survived in it.
  *
- * The repo already had the answer for the fourth feed: FMP's mapper lives in
- * `freeSources/fmpCongress.ts` precisely so it can be mirrored and tested. This
- * file does the same for the other three. `index.ts` keeps the fetching, the
- * endpoint fallbacks and the caching; the decisions live here.
+ * The fourth feed, FMP senate and house trading, is mapped in trading-os-app's
+ * intel-proxy and has no mirror in this repo. This file mirrors and tests the
+ * other three. `index.ts` keeps the fetching, the endpoint fallbacks and the
+ * caching; the decisions live here.
  *
  * Field names are each API's own, not ours, and every one is optional: these
  * are someone else's responses and a missing field must drop a row rather than
