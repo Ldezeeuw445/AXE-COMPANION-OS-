@@ -113,3 +113,22 @@ this one wants a human choosing the moment, not a merge.
 a scan of `src`, both ways: nothing revoked that a trader-client statement still
 uses, and nothing left granted that nothing uses. So this file cannot quietly go
 stale — if someone adds a write, the suite says so and names it.
+
+That scan reads `src` only, and a Postgres function runs with its caller's
+grants unless it is SECURITY DEFINER — so a function that writes one of these
+tables, reached by `rpc()` or a trigger, would break on the revoke without any
+`.from(...)` to show it. `src/lib/mt5/revokeSqlWriters.test.ts` covers that side:
+it reads every migration and the two hand-applied `supabase/*.sql` files and
+fails if a function body writes any of the three tables. Today none does; the
+only SQL writes are the one-off hub backfills. It cannot see functions created
+by hand in the dashboard, so before running the revoke also check the live
+database:
+
+```sql
+select p.proname, p.prosecdef
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname = 'public'
+   and p.prosrc ~* '(insert\s+into|update|delete\s+from)\s+(public\.)?(broker_trades|mt5_positions|user_broker_accounts)\M';
+```
+
+Expected: no rows, or only rows with `prosecdef = true`.
