@@ -1,4 +1,5 @@
 import { firstNonEmptyEnv } from "@/lib/envFallback";
+import { hasSupabaseConfig } from "@/lib/env";
 import { isSourceAvailable } from "@/lib/intel/intelSources";
 import type { ProviderId, ProviderStatus } from "@/lib/market/marketTypes";
 
@@ -89,6 +90,15 @@ export function detectProviders(): ProviderStatus[] {
         ? "Premium smart-money flow (UW). Insider trades use free SEC EDGAR without this key."
         : "Unusual Whales is paused (no subscription). Set UNUSUAL_WHALES_ENABLED=true to use it again.",
       env: ["UNUSUAL_WHALES_ENABLED", "UNUSUAL_WHALES_TOKEN", "UNUSUAL_WHALES_API_KEY"],
+    },
+    {
+      id: "alternativeMe",
+      label: "AXE Sentiment",
+      // Keyless upstream (Alternative.me) reached through the shared
+      // intel-proxy — it only needs the Supabase function URL + anon key.
+      state: hasSupabaseConfig() ? "live" : "missing_config",
+      description: "Crypto Fear & Greed index via the shared intel-proxy (Alternative.me).",
+      env: ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"],
     },
   ];
 }

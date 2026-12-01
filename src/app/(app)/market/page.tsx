@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, Newspaper, Sparkles } from "lucide-react";
+import { CalendarDays, Gauge, Newspaper, Sparkles } from "lucide-react";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Badge } from "@/components/ui/Badge";
 import { AxeTopBarInjector } from "@/components/axe/AxeTopBarInjector";
@@ -13,6 +13,7 @@ import { readActiveSessionCookie } from "@/lib/session/readActiveSession.server"
 import { ActiveSessionSeed } from "@/components/session/ActiveSessionSeed";
 import type {
   EconomicEvent,
+  FearGreedReading,
   MacroSnapshot,
   NewsItem,
 } from "@/lib/market/marketTypes";
@@ -41,8 +42,9 @@ export default async function MarketContextPage({ searchParams }: PageProps) {
   const macroReady = macroPoints.length > 0;
   const calendarReady = ctx.events.length > 0;
   const newsReady = ctx.news.length > 0;
-  const contentReady = macroReady || calendarReady || newsReady;
-  const liveProviderCount = [macroReady, newsReady, calendarReady].filter(Boolean).length;
+  const sentimentReady = ctx.fearGreed != null;
+  const contentReady = macroReady || calendarReady || newsReady || sentimentReady;
+  const liveProviderCount = [macroReady, newsReady, calendarReady, sentimentReady].filter(Boolean).length;
 
 
   const toolbarSections: AxeToolbarSection[] = [
@@ -107,11 +109,11 @@ export default async function MarketContextPage({ searchParams }: PageProps) {
       />
       <LiveStatusReporter
         liveCount={liveProviderCount}
-        totalCount={3}
+        totalCount={4}
         label="Market"
-        allLiveOverride={contentReady ? liveProviderCount === 3 : null}
-        severity={contentReady ? (liveProviderCount === 3 ? "fresh" : "degraded") : "inactive"}
-        reason={contentReady ? `${liveProviderCount}/3 AXE market sections have data.` : "Market context is warming or not configured."}
+        allLiveOverride={contentReady ? liveProviderCount === 4 : null}
+        severity={contentReady ? (liveProviderCount === 4 ? "fresh" : "degraded") : "inactive"}
+        reason={contentReady ? `${liveProviderCount}/4 AXE market sections have data.` : "Market context is warming or not configured."}
         scope="market"
       />
 
@@ -153,6 +155,84 @@ export default async function MarketContextPage({ searchParams }: PageProps) {
             className="rounded-lg border border-white/[0.10] bg-white/[0.05] px-3 py-1.5 font-semibold text-white/90 hover:bg-white/[0.08]"
           >
             Ask AXE about macro
+          </Link>
+        </div>
+      </GlassPanel>
+
+      {/* Sentiment */}
+      <SourceBadge
+        label="AXE Sentiment"
+        ready={ctx.fearGreed != null}
+        configured={ctx.providers.find((p) => p.id === "alternativeMe")?.state === "live"}
+        description="Crypto Fear & Greed via the shared intel-proxy (Alternative.me)"
+      />
+      <GlassPanel className="p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Gauge className="h-3.5 w-3.5 text-white/60" aria-hidden />
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-tos-dim">
+              Crypto Fear &amp; Greed
+            </h2>
+          </div>
+          <span className="text-[10px] text-tos-dim">
+            {ctx.fearGreed ? `As of ${ctx.fearGreed.asOf}` : "Sentiment unavailable"}
+          </span>
+        </div>
+        {ctx.fearGreed ? (
+          <div className="mt-3">
+            <div className="flex items-baseline gap-3">
+              <span className="font-mono text-3xl font-semibold text-tos-text">
+                {ctx.fearGreed.value}
+              </span>
+              <FearGreedBandBadge band={ctx.fearGreed.band} />
+            </div>
+            {/* Meter: the real value on a 0–100 track, extremes tinted. */}
+            <div
+              className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]"
+              role="img"
+              aria-label={`Fear and Greed index ${ctx.fearGreed.value} out of 100, ${ctx.fearGreed.band}`}
+            >
+              <div
+                className={`h-full rounded-full ${
+                  ctx.fearGreed.band === "Extreme Fear" || ctx.fearGreed.band === "Fear"
+                    ? "bg-rose-400/80"
+                    : ctx.fearGreed.band === "Extreme Greed" || ctx.fearGreed.band === "Greed"
+                      ? "bg-emerald-400/80"
+                      : "bg-white/40"
+                }`}
+                style={{ width: `${ctx.fearGreed.value}%` }}
+              />
+            </div>
+            <p className="mt-2 text-[10px] text-tos-dim">
+              {ctx.fearGreed.attribution} ·{" "}
+              <a
+                href="https://alternative.me/crypto/fear-and-greed-index/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-tos-text"
+              >
+                methodology
+              </a>
+            </p>
+          </div>
+        ) : (
+          <div className="mt-3 rounded-xl border border-white/[0.06] bg-[#0a0a0d]/90 px-3 py-3">
+            <p className="text-sm font-medium text-tos-text">Fear &amp; Greed did not answer</p>
+            <p className="mt-1 text-xs leading-relaxed text-tos-muted">
+              {ctx.fearGreedError
+                ? `Reason: ${ctx.fearGreedError}. AXE shows the reason instead of a made-up number.`
+                : "The sentiment feed is warming or not configured."}
+            </p>
+          </div>
+        )}
+        <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
+          <Link
+            href={chatQ(
+              `[AXE · sentiment]\nCrypto Fear & Greed is at ${ctx.fearGreed ? `${ctx.fearGreed.value} (${ctx.fearGreed.band})` : "unavailable right now"}. What does that mean for risk appetite on my active pair and watchlist today?`,
+            )}
+            className="rounded-lg border border-white/[0.10] bg-white/[0.05] px-3 py-1.5 font-semibold text-white/90 hover:bg-white/[0.08]"
+          >
+            Ask AXE about sentiment
           </Link>
         </div>
       </GlassPanel>
@@ -346,8 +426,7 @@ function ImpactBadge({ impact }: { impact: EconomicEvent["impact"] }) {
   );
 }
 
-function NewsRow({ item }: { item: NewsItem }) {
-  const date = item.publishedAt
+function NewsRow({ item }: { item: NewsItem }) {  const date = item.publishedAt
     ? new Date(item.publishedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
     : null;
   return (
@@ -373,5 +452,20 @@ function NewsRow({ item }: { item: NewsItem }) {
         </span>
       </a>
     </li>
+  );
+}
+
+function FearGreedBandBadge({ band }: { band: FearGreedReading["band"] }) {
+  const map: Record<FearGreedReading["band"], string> = {
+    "Extreme Fear": "border-rose-400/40 bg-rose-400/10 text-rose-200/95",
+    Fear: "border-rose-400/30 bg-rose-400/[0.07] text-rose-200/90",
+    Neutral: "border-white/12 bg-white/[0.04] text-tos-dim",
+    Greed: "border-emerald-400/30 bg-emerald-400/[0.07] text-emerald-200/90",
+    "Extreme Greed": "border-emerald-400/40 bg-emerald-400/10 text-emerald-200/95",
+  };
+  return (
+    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${map[band]}`}>
+      {band}
+    </span>
   );
 }

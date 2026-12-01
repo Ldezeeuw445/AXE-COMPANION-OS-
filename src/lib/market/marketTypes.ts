@@ -9,6 +9,7 @@ export type ProviderId =
   | "financeCalendar"
   | "eodhd"
   | "unusualWhales"
+  | "alternativeMe"
   | "demo";
 
 export type ProviderState = "live" | "missing_config" | "demo" | "error" | "paused";
@@ -79,6 +80,14 @@ export type EconomicEvent = {
   provider: ProviderId;
 };
 
+/** Mirror of FearGreedReading in the shared intel-proxy. */
+export type FearGreedReading = {
+  value: number;
+  band: "Extreme Fear" | "Fear" | "Neutral" | "Greed" | "Extreme Greed";
+  asOf: string;
+  attribution: string;
+};
+
 export type MarketContext = {
   symbol: string;
   /** Watchlist + active symbol used as filter set. */
@@ -87,6 +96,10 @@ export type MarketContext = {
   macro: MacroSnapshot | null;
   news: NewsItem[];
   events: EconomicEvent[];
+  /** Crypto Fear & Greed (Alternative.me via intel-proxy); null = unavailable, never zeroed. */
+  fearGreed: FearGreedReading | null;
+  /** Machine-readable reason when fearGreed is null. */
+  fearGreedError: string | null;
   providers: ProviderStatus[];
   /** True when at least one live provider returned content. */
   hasLiveData: boolean;
