@@ -1,65 +1,45 @@
-import {
-  Bell,
-  Brain,
-  CircuitBoard,
-  LineChart,
-  Newspaper,
-  Radio,
-  Shield,
-  ShieldCheck,
-  Sparkles,
-  Wallet,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
-import {
-  COMPANION_FEATURES,
-  type LandingFeatureIcon,
-} from "@/lib/marketing/landingCopy";
+import Image from "next/image";
+import { COMPANION_FEATURES, LANDING_APP_CAPTURES } from "@/lib/marketing/landingCopy";
 
-const ICONS: Record<LandingFeatureIcon, LucideIcon> = {
-  chart: LineChart,
-  depth: CircuitBoard,
-  news: Newspaper,
-  execute: Zap,
-  chat: Brain,
-  journal: Sparkles,
-  push: Bell,
-  mt5: Radio,
-  risk: ShieldCheck,
-  arc: Sparkles,
-  accounts: Shield,
-  wallets: Wallet,
-};
-
+/**
+ * What the phone app does, as an index rather than a wall of identical cards:
+ * the heading and one real screen hold still on the left while the twelve
+ * lines scroll past on the right.
+ */
 export function LandingFeatureGrid() {
-  return (
-    <section id="features" className="relative z-10">
-      <div className="axe-launch-band">
-        <p className="axe-launch-eyebrow">What the app does</p>
-        <h2 className="axe-launch-band-title">
-          Everything on your phone, <span className="axe-launch-gradient">today.</span>
-        </h2>
-        <p className="axe-launch-band-copy">
-          Each tile is something AXE Companion does in the live app today — not a roadmap.
-        </p>
-      </div>
+  const tools = LANDING_APP_CAPTURES.chartTools;
 
-      <div className="px-5 py-10 md:py-14">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {COMPANION_FEATURES.map(({ title, desc, icon }) => {
-            const Icon = ICONS[icon];
-            return (
-              <div key={title} className="axe-landing-card-glow p-6">
-                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04]">
-                  <Icon className="h-5 w-5 text-cyan-300" aria-hidden />
-                </div>
-                <h3 className="mb-1.5 text-base font-semibold text-white">{title}</h3>
-                <p className="text-sm leading-relaxed text-tos-muted">{desc}</p>
+  return (
+    <section id="features" className="cl-section scroll-mt-16" aria-labelledby="features-title">
+      <div className="cl-wrap cl-feat">
+        <div className="cl-feat-aside">
+          <h2 id="features-title" className="cl-h2">
+            Everything on your phone,
+            <span className="cl-dim">today.</span>
+          </h2>
+          <p className="cl-lede">Each line is something AXE Companion does in the live app today — not a roadmap.</p>
+          <figure className="cl-feat-shot">
+            <div className="cl-phone">
+              <span className="cl-phone-edge" aria-hidden="true" />
+              <div className="cl-phone-screen">
+                <Image src={tools.src} alt={tools.alt} fill loading="lazy" sizes="210px" />
               </div>
-            );
-          })}
+            </div>
+            <figcaption>The chart tools drawer, as it looks in the app.</figcaption>
+          </figure>
         </div>
+
+        <ol className="cl-feat-list">
+          {COMPANION_FEATURES.map(({ title, desc }, i) => (
+            <li key={title} className="cl-feat-item cl-reveal">
+              <span className="cl-feat-num cl-mono" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h3>{title}</h3>
+              <p>{desc}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

@@ -15,6 +15,11 @@
  *   empty recording slot are gone.
  * - Intel tiles say where each feed comes from, checked against
  *   `intel_sync_log` in the database on 26 Nov 2026.
+ *
+ * Rebuilt 1 Dec 2026 (beam hero + scroll film): the screens are the phone
+ * captures in public/launch/app-real/ (the app's own bottom-tab shell, taken
+ * 10–11 June 2026 — not the retired-shell photos removed earlier), each with
+ * its capture date.
  */
 
 /** Paid landing CTAs. Checkout needs a signed-in user id, so this is the real
@@ -22,47 +27,145 @@
 export const LANDING_CHECKOUT_HREF = "/login?next=/upgrade";
 
 export const LANDING_HERO = {
-  badge: "AXE Companion · the phone app",
   titleLead: "AXE Companion.",
   titleAccent: "Your trading desk, in your pocket.",
   body:
     "The phone app of the AXE ecosystem: chart, positions, journal, alerts, news, intel and AXE — your personal AI assistant. Same login, same broker accounts and the same data as Trading OS on your desktop.",
 } as const;
 
-/** Real captures of the live site. Dated, because a capture is only true for the day it was taken. */
-export const LANDING_REAL_CAPTURES = [
-  {
-    src: "/landing/real/companion-sign-in-2026-11-26.png",
-    alt: "The AXE Companion sign-in screen on a phone",
-    caption: "Sign in",
+export type LandingCaptureId =
+  | "chart"
+  | "chartTools"
+  | "axeChat"
+  | "axeActions"
+  | "intel"
+  | "intelRadar"
+  | "intelChokepoints"
+  | "cockpit"
+  | "cockpitBehavior"
+  | "depth";
+
+/**
+ * Real phone screenshots of the app (1206x2622), the only screens on the page.
+ * Each carries the day it was taken, read from the file's own EXIF stamp,
+ * because a capture is only true for the day it was taken.
+ */
+export const LANDING_APP_CAPTURES: Record<
+  LandingCaptureId,
+  { src: string; alt: string; captured: string }
+> = {
+  chart: {
+    src: "/launch/app-real/chart.png",
+    alt: "AXE Companion chart screen: XAUUSD on H1 with trendlines, RSI and the sell and buy dock",
+    captured: "2026-06-10",
   },
-  {
-    src: "/landing/real/companion-create-account-2026-11-26.png",
-    alt: "The AXE Companion create-account screen, with the required terms checkbox",
-    caption: "Create account",
+  chartTools: {
+    src: "/launch/app-real/chart-tools.png",
+    alt: "AXE Companion chart tools drawer with drawing tools and indicators",
+    captured: "2026-06-10",
   },
-] as const;
+  axeChat: {
+    src: "/launch/app-real/axe-chat.png",
+    alt: "AXE chat answering with an XAUUSD H1 analysis: structure, key levels and outlook",
+    captured: "2026-06-11",
+  },
+  axeActions: {
+    src: "/launch/app-real/axe-actions.png",
+    alt: "AXE quick workflows: one-tap reads such as high-impact news and today's macro risk",
+    captured: "2026-06-10",
+  },
+  intel: {
+    src: "/launch/app-real/intel.png",
+    alt: "The intel screen with AXE Market Conviction, Intel Tide and the feed panels",
+    captured: "2026-06-10",
+  },
+  intelRadar: {
+    src: "/launch/app-real/intel-radar.png",
+    alt: "AXE Military Radar listing aircraft in view of the open feed",
+    captured: "2026-06-10",
+  },
+  intelChokepoints: {
+    src: "/launch/app-real/intel-chokepoints.png",
+    alt: "AXE Global Chokepoints reference table: Hormuz, Malacca, Suez, Panama and others",
+    captured: "2026-06-10",
+  },
+  cockpit: {
+    src: "/launch/app-real/cockpit.png",
+    alt: "Cockpit: how closely AXE's proposals match your own trading, with the Learning Arc below",
+    captured: "2026-06-10",
+  },
+  cockpitBehavior: {
+    src: "/launch/app-real/cockpit-behavior.png",
+    alt: "Cockpit behavior view: the sessions and instruments you trade most",
+    captured: "2026-06-10",
+  },
+  depth: {
+    src: "/launch/app-real/depth.png",
+    alt: "The depth drawer: live spread from the broker with the estimated ladder around it",
+    captured: "2026-06-10",
+  },
+};
 
 export const LANDING_CAPTURE_NOTE =
-  "Real screens, captured from axecompanion.com on 26 Nov 2026 at phone size. Nothing on this page is a mock-up.";
+  "Every phone on this page shows a real screen of the app, captured on 10 and 11 June 2026. Nothing here is a mock-up.";
 
-export const LANDING_RAIL = [
-  "Chart, indicators and drawings",
-  "Bid/ask and depth drawer",
-  "News, intel and AXE Feed",
-  "One-tap execution dock",
-  "Price alerts and push",
+/**
+ * The scroll film: one phone, five beats, real screens only. Each beat names
+ * the captures it shows; the timeline in filmTimeline.ts decides when.
+ */
+export const LANDING_FILM: ReadonlyArray<{
+  id: "pocket" | "axe" | "intel" | "broker" | "ready";
+  title: string;
+  body: string;
+  screens: ReadonlyArray<LandingCaptureId>;
+}> = [
+  {
+    id: "pocket",
+    title: "Same desk, in your pocket.",
+    body: "The chart you watch on Trading OS, on your phone: candles, indicators and drawings, Auto-Fib and structure, with the one-tap execution dock under your thumb.",
+    screens: ["chart"],
+  },
+  {
+    id: "axe",
+    title: "AXE in your hand.",
+    body: "Ask about the pair you are on. AXE reads your chart, accounts, journal, news and intel when it answers. Quick workflows start a read in one tap. Technical analysis and context — you make every trading decision.",
+    screens: ["axeChat", "axeActions"],
+  },
+  {
+    id: "intel",
+    title: "Alerts and intel.",
+    body: "Price alerts on the chart, pushed to your phone. Next to them, the intel screen: filings, flows, aircraft, vessels and chokepoints, each panel filled from a public source.",
+    screens: ["intel", "intelRadar", "intelChokepoints"],
+  },
+  {
+    id: "broker",
+    title: "Your broker, your rules.",
+    body: "Connect MT5 through MetaApi's cloud from Accounts. Type the server the way your firm shows it — Upcomers resolves to Upcomers-Server. Positions and fills sync about every ten minutes. Before any automatic order AXE checks your firm's rules and your own limits, and blocks with the rule named.",
+    screens: ["cockpit", "cockpitBehavior", "depth"],
+  },
+  {
+    id: "ready",
+    title: "Ready when the market is.",
+    body: "Create your account, connect your broker, and your phone and your desk show the same thing.",
+    screens: ["chart"],
+  },
+];
+
+/** Small print under the broker beat: the advanced path, and what depth really is. */
+export const LANDING_FILM_BROKER_NOTES = [
+  "Advanced: a per-account link token for your EA or bridge. Only a hash is stored, and you can revoke it any time.",
+  "The depth drawer shows your broker's live bid/ask; the ladder around it is calculated and labelled synthetic, not a real order book.",
 ] as const;
 
 export const LANDING_ECOSYSTEM = {
-  badge: "One account · two screens",
   titleLead: "Phone and desk.",
   titleAccent: "One source of truth.",
   body:
     "AXE Companion is built for the phone: the handier way to check a chart, a position or your journal, and to ask AXE, wherever you are. Trading OS is the desktop terminal for the big screen. Both apps read and write the same account, so a trade, an alert or a journal note made on one is there on the other.",
   phone: {
     name: "AXE Companion",
-    where: "axecompanion.com · phone",
+    where: "axecompanion.com",
+    form: "Phone",
     points: [
       "Built phone-first: bottom tabs, one-hand execution dock",
       "Install it from the browser as an app — no App Store",
@@ -71,7 +174,8 @@ export const LANDING_ECOSYSTEM = {
   },
   desk: {
     name: "Trading OS",
-    where: "tradingosapp.com · desktop",
+    where: "tradingosapp.com",
+    form: "Desktop",
     points: [
       "Built for a big screen: chart, order ticket, news and AXE side by side",
       "Same login and the same broker accounts",
@@ -81,7 +185,6 @@ export const LANDING_ECOSYSTEM = {
 } as const;
 
 export const LANDING_FEEDS_BAND = {
-  kicker: "Beyond the chart",
   titleLead: "AXE intel feeds",
   titleAccent: "beside the chart.",
   body:

@@ -1,38 +1,32 @@
 import Link from "next/link";
-import { ChevronRight, Target } from "lucide-react";
+import { LandingWaitlist } from "@/components/marketing/LandingWaitlist";
 import { LANDING_FINAL_CTA } from "@/lib/marketing/landingCopy";
 
+/** The last word, under the same light as the hero, and the Trading OS beta waitlist. */
 export function LandingFinalCta() {
   return (
-    <section className="relative z-10 border-t border-white/[0.04] px-5 py-14">
-      <div className="axe-landing-card-glow mx-auto max-w-3xl p-10 text-center">
-        <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/22 bg-cyan-400/[0.06] px-3 py-1 text-[11px] font-medium text-cyan-100/95">
-          <Target className="h-3 w-3 text-cyan-300" aria-hidden />
-          Ready when you are
-        </div>
-        <p className="text-lg font-semibold text-white md:text-xl">
-          {LANDING_FINAL_CTA.titleLead}{" "}
-          <span className="axe-landing-heading-shimmer">{LANDING_FINAL_CTA.titleAccent}</span>
-        </p>
-        <p className="mt-2 max-w-xl text-sm text-tos-muted">{LANDING_FINAL_CTA.body}</p>
-        <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:justify-center">
-          <Link
-            href="/signup"
-            className="axe-landing-cta inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-teal-400 px-8 text-sm font-semibold text-[#04161B] shadow-[0_18px_44px_-14px_rgba(34,211,238,0.55)] transition hover:from-cyan-300 hover:to-teal-300"
-          >
+    <section className="cl-final" aria-labelledby="final-title">
+      <div className="cl-final-light" aria-hidden="true" />
+      <div className="cl-final-horizon" aria-hidden="true" />
+      <div className="cl-wrap cl-final-inner">
+        <h2 id="final-title" className="cl-reveal">
+          {LANDING_FINAL_CTA.titleLead}
+          <span className="cl-dim">{LANDING_FINAL_CTA.titleAccent}</span>
+        </h2>
+        <p className="cl-lede">{LANDING_FINAL_CTA.body}</p>
+        <div className="cl-final-ctas">
+          <Link href="/signup" className="cl-btn cl-btn-primary">
             Create your account
-            <ChevronRight className="h-4 w-4" aria-hidden />
           </Link>
-          <Link
-            href="/login"
-            className="inline-flex h-11 items-center justify-center rounded-full border border-white/12 bg-white/[0.03] px-8 text-sm font-medium text-white transition hover:border-cyan-300/30 hover:bg-cyan-300/[0.06]"
-          >
+          <Link href="/login" className="cl-btn cl-btn-ghost">
             Log in
           </Link>
         </div>
-        <a href="#waitlist" className="mt-5 inline-block text-xs text-white/40 transition hover:text-white/65">
-          Trading OS beta waitlist (desktop)
-        </a>
+
+        <div className="cl-final-waitlist">
+          <p className="cl-final-waitlist-title">Trading OS beta, on the desk</p>
+          <LandingWaitlist />
+        </div>
       </div>
     </section>
   );
