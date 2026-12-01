@@ -5,18 +5,13 @@ import { expect, test } from "playwright/test";
 const shotDir = process.env.LANDING_SHOT_DIR ?? join(process.cwd(), "e2e/artifacts");
 
 test.describe("companion landing", () => {
-  test("renders the restored Companion homepage and hides sample testimonials", async ({ page }) => {
+  test("renders the Companion landing with no sample content", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("The trader's phone OS");
-    await expect(page.getByText("Your Second Brain For Trading")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("AXE Companion.");
     await expect(page.getByText(/19 AXE intel feeds/)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Execution discipline, from your fills." }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "Try the live demo" }).first()).toHaveAttribute(
-      "href",
-      "#hero-devices",
-    );
+    await expect(page.getByRole("heading", { name: "Phone and desk. One source of truth." })).toBeVisible();
     await expect(page.getByText("Freya H.")).toHaveCount(0);
     await expect(page.getByText("Verified quotes")).toHaveCount(0);
     await expect(page.getByRole("banner").getByRole("link", { name: "Log in" })).toHaveAttribute(
@@ -34,28 +29,31 @@ test.describe("companion landing", () => {
     );
   });
 
-  test("hero mock is a no-login walkthrough of the current app", async ({ page }) => {
+  test("the hero fog is our own clip, AV1 first, and lands on a real capture", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.locator("#hero-devices").scrollIntoViewIfNeeded();
-    const phone = page.frameLocator('iframe[title*="iPhone"]').first();
-    await expect(phone.getByText("NO LOGIN")).toBeVisible();
-    await phone.locator('button.tab[data-screen="chart"]').click();
-    await expect(phone.getByText(/Demo candles/)).toBeVisible();
-    await phone.locator('button.tab[data-screen="account"]').click();
-    await expect(phone.getByText("Resolved → Upcomers-Server")).toBeVisible();
-    await phone.locator('button.tab[data-screen="home"]').click();
-    await phone.locator('button.linkish[data-go="intel"]').click();
-    await expect(phone.getByText("Not configured").first()).toBeVisible();
-    await phone.locator('button.tab[data-screen="home"]').click();
-    await phone.locator('button.linkish[data-go="alerts"]').click();
-    await expect(phone.getByText("Push notification delivery is live")).toBeVisible();
-    await expect(phone.getByText("The background watcher fires price, drawdown and trailing-stop alerts")).toBeVisible();
+    const sources = page.locator("#top video source");
+    await expect(sources.nth(0)).toHaveAttribute("src", "/landing/fog/fog-av1.mp4");
+    await expect(sources.nth(1)).toHaveAttribute("src", "/landing/fog/fog-h264.mp4");
+    await expect(page.locator("#top video")).toHaveAttribute("poster", "/landing/fog/fog-poster.jpg");
+    await expect(page.locator("#top .cl-hero-phone img")).toHaveAttribute("src", /app-real%2Fchart\.png|app-real\/chart\.png/);
+  });
 
-    const ipad = page.frameLocator('iframe[title*="iPad"]').first();
-    await expect(ipad.getByText("NO LOGIN")).toBeVisible();
-    await ipad.locator('button.sbtn[data-screen="intel"]').click();
-    await expect(ipad.getByText("Not configured").first()).toBeVisible();
+  test("the film pins and steps through five beats", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#film .cl-beat")).toHaveCount(5);
+    await page.getByRole("button", { name: "Go to Your broker, your rules." }).click();
+    await expect(page.getByRole("heading", { name: "Your broker, your rules." })).toBeVisible();
+  });
+
+  test("reduced motion: no pin, every beat stands with its own screen", async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".cl-film-sticky")).toHaveCSS("position", "static");
+    await expect(page.locator("#film .cl-beat-shot").first()).toBeVisible();
+    await context.close();
   });
 
   test("paid checkout starts on login with next=/upgrade", async ({ page }) => {
@@ -78,7 +76,8 @@ test.describe("companion landing", () => {
     expect(loginBox).toBeTruthy();
     expect(startBox).toBeTruthy();
     expect(Math.abs((loginBox?.y ?? 0) - (startBox?.y ?? 0))).toBeLessThan(6);
-    expect((loginBox?.height ?? 40)).toBeLessThan(36);
+    // 36px is the link's own touch-target min-height; a wrapped label would be 40+.
+    expect((loginBox?.height ?? 40)).toBeLessThan(40);
   });
 
   test("captures phone and desktop screenshots including pricing", async ({ page }) => {

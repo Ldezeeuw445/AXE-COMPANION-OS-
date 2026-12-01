@@ -1,58 +1,41 @@
 /**
- * De hero moet licht zijn, en het dot-grid moet een lichtplek zijn — geen vlak.
+ * Het licht op de hero: huly.io's achtergrond, eigen render. Blauw-violette
+ * mist boven de telefoon, een fijn raster erdoorheen en zwevende lichtpuntjes.
+ * Niets reageert op de muis (Luka, 1 december 2026: geen lichtbundel, geen
+ * muis-effect).
  *
- * Op 4 november zei Luka dat de landingspagina te donker was en dat het cyan
- * dot-grid dat "alleen een stukje rondom" oplichtte weg was. Gemeten klopte dat
- * op drie plekken, en alle drie waren stil: niets brak, het zag er alleen
- * slechter uit.
+ * De landing is donker (#040506, net als Trading OS). Wat hier getoetst wordt,
+ * zijn de dingen die stil kapotgaan: niets breekt, het ziet er alleen fout uit.
  *
- * 1. `.axe-hero-dots` had zijn `mask-image` verloren. Zonder masker loopt het
- *    raster tot de rand van zijn vierkant en stopt daar hard, dus moest de
- *    dekking zo laag dat je het niet meer zag.
- * 2. Over de kop van de hero lag een donkere sluier (rgba 5,5,8 · 0.18): het
- *    enige deel van het scherm dat licht moest zijn werd gedimd.
- * 3. Het cyaan op de achtergrond stond op 0.03 — een derde van de 0.08 waar
- *    het op tradingosapp.com op stond.
+ * 1. De clip is zwart buiten de mist. Zonder `mix-blend-mode: lighten` op de
+ *    wrapper zie je een zwart vlak; zonder eigen achtergrond op de hero heeft
+ *    de blend niets om het zwart in weg te laten vallen. Zonder `isolation`
+ *    multipliceert het raster de hele pagina in plaats van alleen de mist.
+ * 2. De heldere lijn van de mist ligt op 88% van de cliphoogte. Wie dat getal
+ *    kwijtraakt, laat de mist naast of boven de telefoon landen.
+ * 3. Video en lichtpuntjes pauzeren buiten beeld en in een verborgen tab, en
+ *    bewegen nooit bij prefers-reduced-motion. Ook de film pint dan niet.
  *
  * Run: node scripts/verify-landing-hero-light.mjs
  */
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
-const css = readFileSync("src/app/globals.css", "utf8");
-const hero = readFileSync("src/components/marketing/LaunchHeroExperience.tsx", "utf8");
+const css = readFileSync("src/app/companion-landing.css", "utf8");
+const hero = readFileSync("src/components/marketing/landing/LandingHero.tsx", "utf8");
+const film = readFileSync("src/components/marketing/landing/LandingFilm.tsx", "utf8");
+const header = readFileSync("src/components/marketing/landing/LandingHeader.tsx", "utf8");
+const pagina = readFileSync("src/app/page.tsx", "utf8");
 
-/**
- * De body van één CSS-regel.
- *
- * Aan het begin van een regel zoeken en niet zomaar in de tekst: een losse
- * `indexOf(".axe-reveal-back {")` vindt óók de gecombineerde regel
- * `.axe-reveal-front,\n.axe-reveal-back {`, en die staat eerder in het
- * bestand. Dan toetst de check een heel ander blok dan hij bedoelt — en hij
- * faalt op code die klopt, wat erger is dan niet toetsen.
- */
+/** De body van één CSS-regel die op een eigen regel begint (geen komma ervoor). */
 function rule(selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const zoeker = new RegExp(`^${escaped}\\s*\\{`, "gm");
-
-  // Een regelbegin is niet genoeg. In
-  //
-  //   .axe-reveal-front,
-  //   .axe-reveal-back {
-  //
-  // begint `.axe-reveal-back {` óók op een eigen regel, en die staat eerder
-  // in het bestand. Dan leest de check een heel ander blok dan hij bedoelt en
-  // faalt hij op code die klopt — erger dan niet toetsen. Een eigen regel
-  // herken je eraan dat er géén komma voor staat.
-  for (const match of css.matchAll(zoeker)) {
-    const ervoor = css.slice(0, match.index).trimEnd();
-    if (!ervoor.endsWith(",")) {
+  for (const match of css.matchAll(new RegExp(`^${escaped}\\s*\\{`, "gm"))) {
+    if (!css.slice(0, match.index).trimEnd().endsWith(",")) {
       return css.slice(match.index, css.indexOf("}", match.index));
     }
   }
-
-  assert.fail(`${selector} bestaat niet meer als eigen regel in globals.css`);
+  assert.fail(`${selector} bestaat niet meer als eigen regel in companion-landing.css`);
 }
 
 let passed = 0;
@@ -64,161 +47,160 @@ function check(name, fn) {
 
 console.log("het licht op de hero");
 
-check("het dot-grid achter de plaat lost op naar de rand in plaats van hard te stoppen", () => {
-  assert.match(rule(".axe-hero-dots"), /(^|\s)mask-image:\s*radial-gradient/, "geen radiaal masker op .axe-hero-dots");
+check("de pagina laadt de landing-stylesheet en staat op de donkere basis", () => {
+  assert.ok(pagina.includes('import "./companion-landing.css"'), "page.tsx importeert de stylesheet niet");
+  assert.match(rule(".cl"), /--bg:\s*#040506/, "de basis is niet meer #040506");
 });
 
-check("en is zichtbaar genoeg om iets te verlichten", () => {
-  const m = rule(".axe-hero-dots").match(/opacity:\s*([\d.]+)/);
-  assert.ok(m, "geen opacity op .axe-hero-dots");
-  assert.ok(Number(m[1]) >= 0.45, `opacity ${m[1]} — onder de 0.45 zie je het raster niet op #060608`);
+check("de pagina groeit mee op grote schermen", () => {
+  assert.match(rule(".cl"), /--maxw:\s*clamp\(1320px,\s*80vw,\s*2000px\)/, "op 3000px+ werd alles klein");
 });
 
-check("de kop heeft een eigen dot-grid-plek, ook met masker", () => {
-  assert.ok(hero.includes("axe-hero-headline-dots"), "de hero tekent geen dot-grid achter de kop");
-  assert.match(rule(".axe-hero-headline-dots"), /(^|\s)mask-image:/);
+check("de clip blendt met lighten over een hero die zijn eigen donker schildert", () => {
+  assert.match(rule(".cl-beam"), /mix-blend-mode:\s*lighten/);
+  assert.match(rule(".cl-beam"), /isolation:\s*isolate/, "zonder isolatie multipliceert het raster de hele pagina");
+  assert.match(rule(".cl-hero"), /background:\s*var\(--bg\)/, "zonder eigen achtergrond valt het zwart niet weg");
 });
 
-check("er ligt geen donkere sluier over de hero", () => {
-  // Een lineaire gradient in (bijna-)zwart over de hele sectie dimt precies wat
-  // licht moet zijn.
-  const veil = /linear-gradient\([^)]*rgba\(\s*[0-9]\s*,\s*[0-9]\s*,\s*[0-9]{1,2}\s*,\s*0?\.(1|[2-9])/;
-  assert.ok(!veil.test(hero), "LandingHero legt een donkere gradient over zichzelf");
-  assert.ok(hero.includes("axe-hero-light"), "de hero heeft geen eigen lichtbron");
-});
-
-/**
- * Hieronder: de pagina loopt van licht naar donker.
- *
- * Dit is waar "minder donker" vandaan kwam, en niet uit het cyaan. Luka's
- * final-landing-v2-enhanced.html begint op #3a3940 en zakt naar #07080a. Een
- * vlakke donkere achtergrond met wat cyaan erop geeft dat nooit.
- */
-
-function helderheid(hex) {
-  const n = parseInt(hex.replace("#", ""), 16);
-  // Ongewogen gemiddelde volstaat: we vergelijken grijstinten met elkaar, niet
-  // kleuren met verschillende tinten.
-  return (((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255)) / 3;
-}
-
-check("de pagina begint licht en eindigt zwart", () => {
-  const stops = [...rule(".axe-landing-matte-bg").matchAll(/#([0-9a-f]{6})\s+(\d+)%/gi)];
-  assert.ok(stops.length >= 4, `maar ${stops.length} kleurstops — dit is geen verloop`);
-
-  const eerste = helderheid(stops[0][1]);
-  const laatste = helderheid(stops[stops.length - 1][1]);
-  assert.ok(eerste >= 48, `de bovenkant is ${eerste.toFixed(0)}/255 — te donker om licht te heten`);
-  assert.ok(laatste <= 16, `de onderkant is ${laatste.toFixed(0)}/255 — hoort zwart te zijn`);
-});
-
-check("en wordt onderweg alleen maar donkerder", () => {
-  // Eén stop die lichter is dan de vorige levert een band op die je ziet.
-  const stops = [...rule(".axe-landing-matte-bg").matchAll(/#([0-9a-f]{6})\s+(\d+)%/gi)];
-  for (let i = 1; i < stops.length; i += 1) {
-    const vorige = helderheid(stops[i - 1][1]);
-    const deze = helderheid(stops[i][1]);
-    assert.ok(deze <= vorige, `stop ${stops[i][2]}% (#${stops[i][1]}) is lichter dan de vorige`);
+check("de video is de mist: AV1 eerst, dan H.264, met poster, stil en lussend", () => {
+  const av1 = hero.indexOf("/landing/fog/fog-av1.mp4");
+  const h264 = hero.indexOf("/landing/fog/fog-h264.mp4");
+  assert.ok(av1 > 0 && h264 > av1, "AV1 moet vóór H.264 staan");
+  for (const attr of ["muted", "playsInline", "loop", "autoPlay", 'poster="/landing/fog/fog-poster.jpg"']) {
+    assert.ok(hero.includes(attr), `${attr} ontbreekt op de video`);
   }
+  assert.ok(!/landing\/beam\//.test(hero + css), "de lichtbundel is terug");
+  assert.ok(!existsSync("public/landing/beam"), "public/landing/beam hoort weg te zijn");
+  for (const f of ["fog-av1.mp4", "fog-h264.mp4", "fog-poster.jpg"]) {
+    assert.ok(existsSync(`public/landing/fog/${f}`), `${f} ontbreekt`);
+  }
+  assert.match(rule(".cl-beam video"), /aspect-ratio:\s*16\s*\/\s*9/, "de mistclip is 16:9");
 });
 
-check("de basisplaat is licht, zodat de apparaten erop liggen in plaats van erin", () => {
-  const m = rule(".axe-hero-stage").match(/background:\s*#([0-9a-f]{6})/i);
-  assert.ok(m, ".axe-hero-stage heeft geen effen achtergrondkleur");
-  const h = helderheid(m[1]);
-  assert.ok(h >= 55, `de plaat is ${h.toFixed(0)}/255 — dan is het geen plaat maar een gat`);
+check("de heldere lijn van de mist ligt op de bovenrand van de telefoon", () => {
+  assert.match(hero, /FOG_LINE_Y = 0\.88/);
+  assert.match(hero, /FOG_MIN_BOX = 1\.08/);
+  assert.match(hero, /FOG_MIN_STAGE = 1\.3/);
+  assert.match(hero, /FOG_TUCK_PX = 3/);
+  assert.match(hero, /ResizeObserver/, "de plek moet meebewegen met de lay-out");
+  // film en slot-CTA gebruiken het posterframe met dezelfde 88%-lijn
+  assert.match(rule(".cl-film-beam"), /fog-poster\.jpg/);
+  assert.match(rule(".cl-film-beam"), /0\.88/);
+  assert.match(rule(".cl-final-light"), /fog-poster\.jpg/);
 });
 
-check("de navigatiebalk heeft een gloed die de muis volgt", () => {
-  assert.match(rule(".axe-nav-glow::after"), /var\(--nav-x\)/, "de lijn onder de balk staat vast");
-  assert.match(rule(".axe-nav-glow::before"), /var\(--nav-x\)/, "de wazige band staat vast");
-  const header = readFileSync("src/components/marketing/landing/LandingHeader.tsx", "utf8");
-  assert.ok(header.includes("<LandingNavGlow"), "de header gebruikt de gloed niet");
+check("geen harde lijn over de hele breedte: de mist eindigt alleen scherp boven de telefoon", () => {
+  // 1 december: de mist eindigde in een felle horizontale lijn over de hele
+  // hero, ook achter de tekstkolom. Op Trading OS verdwijnt die achter het
+  // brede frame; een telefoon is te smal. Nu: de onderkant van de clip is de
+  // vereniging van een verticale fade die vóór 88% op nul staat, en een
+  // ellips op de bovenrand van de telefoon.
+  for (const selector of [".cl-beam video", ".cl-film-beam"]) {
+    const body = rule(selector);
+    const mask = body.match(/(?:^|\s)mask:([\s\S]*?);/);
+    assert.ok(mask, `${selector} heeft geen mask`);
+    const fades = [...mask[1].matchAll(/linear-gradient\(to bottom,\s*#000 0%,[^)]*transparent (\d+)%\)/g)];
+    assert.equal(fades.length, 1, `${selector}: de verticale onder-fade ontbreekt`);
+    assert.ok(Number(fades[0][1]) < 88, `${selector}: de onder-fade is pas op ${fades[0][1]}% weg — dan staat de lijn op 88% er weer`);
+    assert.match(mask[1], /radial-gradient\([^,]*at 50% 88%/, `${selector}: geen ellips op de bovenrand van de telefoon`);
+    assert.match(body, /(?:^|\s)mask-composite:\s*intersect,\s*intersect,\s*add/, `${selector}: ellips en fade moeten verenigd worden`);
+    assert.match(body, /-webkit-mask-composite:\s*source-in,\s*source-in,\s*source-over/, `${selector}: ook in WebKit`);
+  }
+  assert.match(hero, /FOG_POOL_WIDTH = 1\.6/);
+  assert.match(hero, /--fog-rx/, "de ellips moet de telefoon volgen");
 });
 
-check("en knipt het switcher-paneel niet af", () => {
-  // Luka's bestand zet `overflow: hidden` op de nav zelf. Het paneel van de
-  // AppSwitcher hangt op sm: en groter ónder de header, dus dat zou het
-  // volledig wegknippen — de bug die op 12 oktober gerepareerd is. De gloed
-  // hoort in een eigen laag te klippen, niet in de header.
-  const header = readFileSync("src/components/marketing/landing/LandingHeader.tsx", "utf8");
-  const glow = readFileSync("src/components/marketing/landing/LandingNavGlow.tsx", "utf8");
-  assert.ok(!/overflow-hidden/.test(header), "de header klipt, en dan is het switcher-paneel weg");
-  assert.ok(!/<header[^>]*overflow/.test(glow), "de header klipt via LandingNavGlow");
-  assert.match(rule(".axe-nav-glow"), /overflow:\s*hidden/, "de gloedlaag klipt zichzelf niet");
+check("een fijn raster, alleen in de mist gemultipliceerd", () => {
+  assert.ok(hero.includes("cl-fog-grid"), "de hero tekent geen raster");
+  const grid = rule(".cl-fog-grid");
+  assert.match(grid, /mix-blend-mode:\s*multiply/);
+  assert.match(grid, /opacity:\s*0?\.36/);
+  assert.match(grid, /4px 4px/);
 });
 
-check("de gloedbanden volgen de muis en staan op de pagina", () => {
-  const band = rule(".axe-glow-band::before");
-  assert.ok(band.includes("var(--glow-x)") && band.includes("var(--glow-y)"), "de gloed staat vast");
-  // Een standaardwaarde in de CSS, zodat de band ook zonder JS een band is.
-  assert.match(rule(".axe-glow-band"), /--glow-x:\s*50%/);
-  const page = readFileSync("src/app/page.tsx", "utf8");
-  const n = (page.match(/<LandingGlowBand>/g) ?? []).length;
-  // Drie sinds 26 nov: showcase, discipline en behavior map gingen eraf omdat
-  // ze verzonnen schermen en voorbeeldcijfers toonden.
-  assert.ok(n >= 3, `${n} gloedbanden op de pagina — verwacht minstens drie`);
+check("zwevende lichtpuntjes op een canvas", () => {
+  assert.match(hero, /<canvas[^>]*cl-fog-motes/, "geen canvas voor de lichtpuntjes");
+  assert.match(hero, /MOTES_DESKTOP = 70/);
+  assert.match(hero, /MOTES_PHONE = 28/);
+  assert.match(hero, /requestAnimationFrame\(tick\)/);
+  assert.match(hero, /cancelAnimationFrame/, "de puntjes moeten kunnen pauzeren");
+});
+
+check("niets in de hero reageert op de muis", () => {
+  const code = hero.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  assert.ok(
+    !/onPointer|onMouse|pointermove|pointerenter|pointerleave|pointerover|mousemove|mouseenter|mouseleave|mouseover|clientX|clientY/i.test(code),
+    "de hero luistert naar de muis",
+  );
+});
+
+check("waar de mist landt: een naad, een gloed en een randlicht", () => {
+  assert.ok(hero.includes("cl-beam-hit") && hero.includes("cl-phone-edge"));
+  assert.match(rule(".cl-beam-hit"), /height:\s*1px/);
+  assert.match(rule(".cl-beam-hit"), /rgba\(150, 175, 255/, "de naad hoort koel blauw te zijn");
+  assert.match(rule(".cl-phone-edge"), /mask-composite/);
+});
+
+check("het licht wast niet over de tekst als de telefoon onder de kop staat", () => {
+  assert.match(hero, /--beam-from/);
+  assert.match(rule(".cl-beam"), /var\(--beam-from/);
+});
+
+check("video en puntjes pauzeren buiten beeld en in een verborgen tab", () => {
+  assert.match(hero, /IntersectionObserver/);
+  assert.match(hero, /visibilitychange/);
+  assert.match(hero, /document\.hidden/);
+});
+
+check("prefers-reduced-motion: alleen de poster, stilstaande puntjes, en de film pint niet", () => {
+  assert.match(hero, /prefers-reduced-motion: reduce/);
+  assert.match(hero, /removeAttribute\("autoplay"\)/);
+  assert.match(hero, /draw\(0\)/, "bij reduced motion hoort één stilstaand frame");
+  assert.match(film, /prefers-reduced-motion: reduce/);
+  const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.cl-film-sticky\s*\{[^}]*position:\s*static/, "de film blijft gepind");
+  assert.match(reduced, /\.cl-beat-shot\s*\{[^}]*display:\s*block/, "zonder pin moet elke beat zijn eigen scherm tonen");
+});
+
+check("de film schrijft alleen transform en opacity", () => {
+  const writes = [...film.matchAll(/\.style\.([a-zA-Z]+)\s*=/g)].map((m) => m[1]);
+  assert.ok(writes.length > 0, "de film schrijft niets meer?");
+  for (const prop of writes) {
+    assert.ok(["transform", "opacity", "visibility"].includes(prop), `de film schrijft style.${prop} — layout-thrash`);
+  }
+  assert.match(film, /requestAnimationFrame/);
+});
+
+check("de WebGL-rook is weg", () => {
+  assert.ok(!existsSync("src/components/marketing/smoke"), "smoke/ bestaat weer");
+  assert.ok(!/HeroSmoke|fluidReveal/.test(hero + pagina), "de rook wordt weer geïmporteerd");
 });
 
 console.log("");
-console.log("de reveal-kaarten");
+console.log("de header");
 
-const kaarten = readFileSync("src/components/marketing/landing/LandingRevealCards.tsx", "utf8");
-const pagina = readFileSync("src/app/page.tsx", "utf8");
-
-check("de drie kaarten spellen A, X en E", () => {
-  const letters = [...kaarten.matchAll(/letter:\s*"([A-Z])"/g)].map((m) => m[1]);
-  assert.deepEqual(letters, ["A", "X", "E"], `kreeg ${letters.join("")}`);
-  assert.ok(pagina.includes("<LandingRevealCards"), "de kaarten staan niet op de pagina");
+check("de header draagt de switcher en knipt hem niet af", () => {
+  assert.ok(header.includes('<AppSwitcher current="companion" />'));
+  assert.ok(!/overflow-hidden/.test(header), "de header klipt, en dan is het switcher-paneel weg");
+  assert.doesNotMatch(rule(".cl-nav"), /overflow:\s*hidden/);
 });
 
-check("de achterkant bepaalt de hoogte, niet een vast getal", () => {
-  // Hier ging het mis: met beide kanten absoluut onder een vaste min-height
-  // liep de langste tekst er bovenuit — gemeten -8px op 1440, -59px op 1024
-  // en -137px op 820. In flexbox telt overloop aan de bovenkant niet mee in
-  // scrollHeight, dus niets verraadt het behalve het scherm zelf. Staat de
-  // achterkant in de stroom, dan kan het niet meer gebeuren, hoeveel tekst
-  // iemand er later ook bij zet.
-  const achter = rule(".axe-reveal-back");
-  assert.match(achter, /position:\s*relative/, ".axe-reveal-back staat weer absoluut");
-  assert.match(rule(".axe-reveal-front"), /position:\s*absolute/, "de voorkant hoort erover te liggen");
-});
-
-check("zonder hover is de achterkant alsnog te lezen", () => {
-  // Op een telefoon bestaat hover niet. Dan zou de hele inhoud onbereikbaar
-  // zijn en staan er drie kaarten met alleen een letter erop.
-  // Er staan er meerdere in het bestand (de nav-gloed heeft er ook een), dus
-  // het eerste blok pakken levert een check op die het verkeerde leest.
-  const blokken = [...css.matchAll(/@media \(hover: none\)\s*\{/g)]
-    .map((m) => css.slice(m.index, m.index + 600))
-    .filter((b) => b.includes(".axe-reveal-back"));
-  assert.equal(blokken.length, 1, `${blokken.length} regels voor schermen zonder hover die de kaarten noemen`);
-  assert.match(blokken[0], /\.axe-reveal-back\s*\{[^}]*opacity:\s*1/, "de achterkant blijft verborgen");
-});
+console.log("");
+console.log("geen voorbeelden");
 
 check("geen voorbeeldcijfers meer op de pagina", () => {
-  // Luka, 26 nov 2026: geen mock- of demodata, ook niet met een label erop.
-  // De behavior map met 75% alignment en verzonnen sessies is weg.
   assert.ok(!existsSync("src/components/marketing/landing/LandingBehaviorMap.tsx"), "de voorbeeld-map is terug");
   assert.ok(!pagina.includes("<LandingBehaviorMap"), "de map staat weer op de pagina");
 });
 
 check("geen mockup met verzonnen inhoud", () => {
-  // Deze twee PNG's zijn een paar en gingen samen van de landing af.
-  // behavior-phone-left-transparent.png had "Market Tide" in zijn eigen
-  // screenshot gebakken toen dat een Unusual Whales-bron was die nooit gekocht
-  // is. Sinds de gedeelde intel-proxy (#149) komt marketTide gratis van CBOE,
-  // dus dát klopt nu wel. Maar rechts staan nog steeds zes verbeteringen die
-  // AXE zichzelf voorstelt en die geen van alle bestaan, en verify-landing-claims
-  // leest alleen de paginatekst: een claim in een PNG glipt erlangs. Dus het
-  // paar blijft weg tot iemand er een echte screenshot voor maakt.
-
-  // Zonder commentaar, anders valt deze check om over de uitleg waarin de
-  // bestandsnamen staan juist omdat ze er niet mogen staan. Een check die
-  // faalt op zijn eigen verantwoording leert niemand iets.
+  // Het paar behavior-phone-*-transparent.png toonde verbeteringen die niet
+  // bestaan; verify-landing-claims leest alleen tekst, dus deze check kijkt
+  // naar de bestandsnamen. Commentaar eerst eruit, anders faalt hij op zijn
+  // eigen uitleg.
   const zonderUitleg = (bron) => bron.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   for (const bestand of ["behavior-phone-left-transparent", "behavior-phone-right-transparent"]) {
-    assert.ok(!zonderUitleg(pagina).includes(bestand), `${bestand} staat weer op de landing`);
+    assert.ok(!zonderUitleg(pagina + hero + film).includes(bestand), `${bestand} staat weer op de landing`);
   }
 });
 

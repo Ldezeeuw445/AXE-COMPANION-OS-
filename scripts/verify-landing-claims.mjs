@@ -2,9 +2,10 @@
  * The landing page is a promise. These checks keep it one we keep.
  *
  * The public homepage is the AXE Companion landing: the phone app of the AXE
- * ecosystem, next to Trading OS on the desk. Hero with real, dated captures of
- * the live site, the ecosystem band, A/X/E cards, the Companion feature grid,
- * the intel grid with a source per tile, MT5, billing-backed pricing, FAQ,
+ * ecosystem, next to Trading OS on the desk. Beam hero on a real, dated
+ * capture of the app, the scroll film (one phone, five beats, real captures
+ * only, MT5 in beat four), the ecosystem band, the Companion feature index,
+ * the intel ledger with a source per feed, billing-backed pricing, FAQ,
  * waitlist, legal. Luka's rule (26 Nov 2026): no mock or demo data anywhere.
  * Claims must stay true as the app moves.
  *
@@ -32,7 +33,9 @@ import {
   LANDING_HERO,
   LANDING_INTEL_FEED_COUNT,
   LANDING_INTEL_FEEDS,
-  LANDING_REAL_CAPTURES,
+  LANDING_APP_CAPTURES,
+  LANDING_CAPTURE_NOTE,
+  LANDING_FILM,
 } from "../src/lib/marketing/landingCopy.ts";
 import { DEFAULT_AFTER_LOGIN, safeAppPath } from "../src/lib/auth/safeAppPath.ts";
 
@@ -53,13 +56,12 @@ const landing = [
   read("src/lib/marketing/landingCopy.ts"),
   read("src/lib/marketing/loadLandingCatalog.ts"),
   read("src/components/marketing/LandingWaitlist.tsx"),
-  read("src/components/marketing/LaunchHeroExperience.tsx"),
   ...landingFiles,
 ].join("\n");
 const switcher = read("src/components/marketing/AppSwitcher.tsx");
 const robots = read("src/app/robots.ts");
-const hero = read("src/components/marketing/LaunchHeroExperience.tsx");
-const heroCss = read("src/app/globals.css");
+const hero = read("src/components/marketing/landing/LandingHero.tsx");
+const film = read("src/components/marketing/landing/LandingFilm.tsx");
 const sitemap = read("src/app/sitemap.ts");
 const nextConfig = read("next.config.ts");
 
@@ -74,7 +76,8 @@ check("the homepage is the Companion landing: the phone app next to Trading OS",
   assert.match(landing, /See pricing/);
   assert.equal(LANDING_FEEDS_BAND.titleLead, "AXE intel feeds");
   for (const part of [
-    "LaunchHeroExperience",
+    "LandingHero",
+    "LandingFilm",
     "LandingEcosystem",
     "LandingFeatureGrid",
     "LandingIntelFeeds",
@@ -92,6 +95,8 @@ check("the homepage is the Companion landing: the phone app next to Trading OS",
     "LandingTestimonialsSlot",
     "LandingHeroDevices",
     "LandingCockpitExample",
+    "LaunchHeroExperience",
+    "HeroSmoke",
   ]) {
     assert.ok(!landing.includes(`<${gone}`), `${gone} showed mock, sample or empty content; keep it off`);
   }
@@ -362,12 +367,41 @@ check("the hero shows real captures of the live site, not a mock", () => {
   assert.ok(!/<iframe/.test(heroCode), "no embedded mock in the hero");
   assert.ok(!/hero-demo/.test(heroCode), "the no-login mock is gone");
   assert.ok(!existsSync(new URL("../public/hero-demo/app.html", import.meta.url)), "the mock must not be served either");
-  assert.ok(LANDING_REAL_CAPTURES.length >= 1);
-  for (const capture of LANDING_REAL_CAPTURES) {
-    assert.match(capture.src, /^\/landing\/real\/.+-\d{4}-\d{2}-\d{2}\.png$/, "a capture carries its date");
+  assert.match(hero, /LANDING_APP_CAPTURES/, "the hero phone shows a capture from the list");
+  const captures = Object.values(LANDING_APP_CAPTURES);
+  assert.ok(captures.length >= 5);
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  for (const capture of captures) {
+    assert.match(capture.src, /^\/launch\/app-real\/[a-z-]+\.png$/, "only the real app captures");
     assert.ok(existsSync(new URL(`../public${capture.src}`, import.meta.url)), `${capture.src} is missing`);
+    assert.match(capture.captured, /^\d{4}-\d{2}-\d{2}$/, `${capture.src} needs its capture date`);
+    const [y, m] = capture.captured.split("-");
+    assert.ok(
+      LANDING_CAPTURE_NOTE.includes(months[Number(m) - 1]) && LANDING_CAPTURE_NOTE.includes(y),
+      `the capture note must name the month the screens were taken (${capture.captured})`,
+    );
   }
   assert.match(landing, /LANDING_CAPTURE_NOTE/, "the page says what the screens are");
+});
+
+check("the film shows only real captures and the real intel sources", () => {
+  assert.equal(LANDING_FILM.length, 5, "five beats");
+  for (const beat of LANDING_FILM) {
+    assert.ok(beat.screens.length >= 1, `${beat.id} needs a screen`);
+    for (const id of beat.screens) assert.ok(LANDING_APP_CAPTURES[id], `${beat.id} shows an unknown capture ${id}`);
+  }
+  const filmCode = film.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!/src="\//.test(filmCode), "film images come from LANDING_APP_CAPTURES, not a typed path");
+  assert.match(film, /LANDING_INTEL_FEEDS/, "the intel beat names its sources from the feed list");
+  const broker = LANDING_FILM.find((beat) => beat.id === "broker");
+  assert.match(broker.body, /MetaApi/);
+  assert.match(broker.body, /ten minutes/, "sync is about every ten minutes, not live ticks");
+  assert.match(broker.body, /blocks with the rule named/, "the guard blocks and names the rule");
+});
+
+check("the WebGL smoke is gone", () => {
+  assert.ok(!existsSync(new URL("../src/components/marketing/smoke", import.meta.url)), "smoke/ must be deleted");
+  assert.ok(!/HeroSmoke|fluidReveal/.test(landing), "nothing on the landing imports the smoke");
 });
 
 check("no href='#' and no bare social domains", () => {

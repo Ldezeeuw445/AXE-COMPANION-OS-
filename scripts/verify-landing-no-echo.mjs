@@ -22,7 +22,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
 const MAP = "src/components/marketing/landing";
-const EXTRA = ["src/components/marketing/LaunchHeroExperience.tsx"];
+const EXTRA = [];
 
 const bestanden = [
   ...readdirSync(MAP)
@@ -59,7 +59,7 @@ function losOp(tekst) {
 }
 
 /** Welke componenten de pagina echt rendert — de rest telt niet mee. */
-const gerenderd = new Set([...pagina.matchAll(/<(Landing[A-Za-z]+|LaunchHeroExperience)[\s/>]/g)].map((m) => m[1]));
+const gerenderd = new Set([...pagina.matchAll(/<(Landing[A-Za-z]+)[\s/>]/g)].map((m) => m[1]));
 
 let passed = 0;
 function check(naam, fn) {
@@ -72,7 +72,7 @@ console.log("geen echo op de landingspagina");
 
 check("de pagina rendert componenten die ook echt bestaan", () => {
   for (const naam of gerenderd) {
-    const pad = naam === "LaunchHeroExperience" ? EXTRA[0] : `${MAP}/${naam}.tsx`;
+    const pad = `${MAP}/${naam}.tsx`;
     assert.ok(bestanden.includes(pad), `${naam} staat op de pagina maar het bestand ontbreekt`);
   }
   assert.ok(gerenderd.size >= 8, `maar ${gerenderd.size} secties — is de pagina stukgelopen?`);
