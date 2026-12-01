@@ -4,6 +4,7 @@ import { detectProviders } from "@/lib/market/providerStatus";
 import { loadMacroSnapshot } from "@/lib/market/fredProvider";
 import { loadNews } from "@/lib/market/newsProvider";
 import { loadDisplayEconomicCalendar } from "@/lib/market/calendarProvider";
+import { loadFearGreed } from "@/lib/market/fearGreedProvider";
 import { dedupeSymbols } from "@/lib/market/symbolContext";
 
 /**
@@ -21,14 +22,16 @@ export async function buildMarketContext(args: {
   const symbol = args.symbol.trim().toUpperCase() || "XAUUSD";
   const symbols = dedupeSymbols([symbol, ...(args.watchlist ?? []), ...(args.positionsSymbols ?? [])]);
 
-  const [macro, news, events] = await Promise.all([
+  const [macro, news, events, fearGreed] = await Promise.all([
     loadMacroSnapshot(symbol),
     loadNews({ symbol, watchlist: args.watchlist ?? [], limit: args.newsLimit ?? 12 }),
     loadDisplayEconomicCalendar({ symbol, limit: args.calendarLimit ?? 24 }),
+    loadFearGreed(),
   ]);
 
   const providers = detectProviders();
-  const hasLiveData = Boolean(macro?.points.length) || news.length > 0 || events.length > 0;
+  const hasLiveData =
+    Boolean(macro?.points.length) || news.length > 0 || events.length > 0 || fearGreed.reading != null;
 
   return {
     symbol,
@@ -37,6 +40,8 @@ export async function buildMarketContext(args: {
     macro,
     news,
     events,
+    fearGreed: fearGreed.reading,
+    fearGreedError: fearGreed.error,
     providers,
     hasLiveData,
   };
@@ -56,9 +61,14 @@ export function summarizeMarketContext(ctx: MarketContext): string {
     if (macroLine) parts.push(`Macro snapshot (FRED): ${macroLine}`);
   }
 
+  if (ctx.fearGreed) {
+    parts.push(
+      `Crypto Fear & Greed: ${ctx.fearGreed.value}/100 (${ctx.fearGreed.band}), as of ${ctx.fearGreed.asOf}.`,
+    );
+  }
+
   if (ctx.events.length > 0) {
-    const high = ctx.events.filter((e) => e.impact === "high").slice(0, 3);
-    if (high.length > 0) {
+    const high = ctx.events.filter((e) => e.impact === "high").slice(0, 3);    if (high.length > 0) {
       const evLine = high
         .map((e) => {
           const at = `${e.title} (${e.currency ?? e.country ?? "?"}) @ ${new Date(e.startsAt).toISOString().slice(0, 16)}Z`;
