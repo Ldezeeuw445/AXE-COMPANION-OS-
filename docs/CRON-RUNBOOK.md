@@ -140,6 +140,7 @@ stale.
 | `axe-companion-intel-correlate` | `5 * * * *` | `/api/cron/intel-correlate` |
 | `axe-companion-journal-sweep` | `25 * * * *` | `/api/cron/journal-sweep` |
 | `axe-companion-user-knowledge-sync` | `40 5 * * *` | `/api/cron/user-knowledge-sync` |
+| `axe-companion-price-alerts` | `* * * * *` | `/api/cron/price-alerts` (price alerts for every user; the watcher still checks them too, a firing is claimed once) |
 | `congress-trades-sync` (IONOS crontab only) | `20 6 * * *` | `/api/cron/congress-trades-sync` |
 
 The original Vercel schedules (minus the retired Krater feed-sync) are already

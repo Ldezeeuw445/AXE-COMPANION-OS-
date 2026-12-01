@@ -86,6 +86,7 @@ that are not in this repo's file.
 | `intel-correlate` | `/api/cron/intel-correlate` | **pg_cron** | Live, active (Claude launch) |
 | `journal-sweep` | `/api/cron/journal-sweep` | **pg_cron** | Live, active (Claude launch) |
 | `user-knowledge-sync` | `/api/cron/user-knowledge-sync` | **pg_cron** | Live, active; never was in the host crontab |
+| `price-alerts` | `/api/cron/price-alerts` | **pg_cron** (`axe-companion-price-alerts`, every minute) | Price alerts fire with both apps closed (1 Dec 2026) |
 | `congress-trades-sync` | `/api/cron/congress-trades-sync` | **IONOS crontab** | Documented in `docs/CRON-RUNBOOK.md` but **not** in live `cron.job` / `axe_ops.cron_job` |
 | `krater-feed-sync` | `/api/cron/krater-feed-sync` | **IONOS crontab** | Writes `axe_broadcast_feed`. pg_cron job `axe-companion-krater-feed-sync` was unscheduled on 2026-10-17; **host crontab is the only scheduler** — do not re-enable pg_cron |
 
