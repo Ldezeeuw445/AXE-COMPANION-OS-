@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { generateOAuthNonce, generatePkceS256 } from "./pkce";
+import { ibkrAllowedReturnHosts } from "./constants";
 import {
   assertOAuthStateParam,
   buildPkceSession,
@@ -61,13 +62,20 @@ describe("IBKR OAuth state", () => {
 
   it("only returns to allowlisted hosts", () => {
     const fallback = "https://www.axecompanion.com/accounts";
+    const hosts = ibkrAllowedReturnHosts();
     assert.equal(
-      sanitizeReturnTo("https://evil.example/steal", ["www.axecompanion.com"], fallback),
+      sanitizeReturnTo("https://evil.example/steal", hosts, fallback),
       fallback,
     );
     assert.equal(
-      sanitizeReturnTo("https://www.axecompanion.com/accounts?ibkr=connected", ["www.axecompanion.com"], fallback),
+      sanitizeReturnTo("https://www.axecompanion.com/accounts?ibkr=connected", hosts, fallback),
       "https://www.axecompanion.com/accounts?ibkr=connected",
     );
+    assert.equal(
+      sanitizeReturnTo("https://www.tradingosapp.com/accounts?ibkr=connected", hosts, fallback),
+      "https://www.tradingosapp.com/accounts?ibkr=connected",
+    );
+    assert.ok(hosts.includes("www.tradingosapp.com"));
+    assert.ok(hosts.includes("tradingosapp.com"));
   });
 });

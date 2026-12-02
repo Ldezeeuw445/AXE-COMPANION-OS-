@@ -46,3 +46,28 @@ export const IBKR_PKCE_VAULT_PREFIX = "ibkr_oauth_pkce_";
 export const IBKR_TOKEN_VAULT_PREFIX = "ibkr_mcp_tokens_";
 
 export const IBKR_EDGE_FUNCTION = "ibkr-oauth";
+
+/**
+ * Default return_to hosts for the shared ibkr-oauth callback.
+ * Trading OS is confirmed in this repo as tradingosapp.com (handoff + ecosystem).
+ * Extra hosts: IBKR_OAUTH_ALLOWED_RETURN_HOSTS (comma-separated).
+ */
+export const IBKR_DEFAULT_RETURN_HOSTS = [
+  "www.axecompanion.com",
+  "axecompanion.com",
+  "www.tradingosapp.com",
+  "tradingosapp.com",
+  "localhost",
+  "127.0.0.1",
+] as const;
+
+export function parseExtraReturnHosts(raw: string | null | undefined): string[] {
+  return (raw ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export function ibkrAllowedReturnHosts(extraRaw?: string | null): string[] {
+  return [...IBKR_DEFAULT_RETURN_HOSTS, ...parseExtraReturnHosts(extraRaw)];
+}

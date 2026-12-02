@@ -51,4 +51,38 @@ describe("reconcileAccountLedger", () => {
     assert.equal(snap.balance, 61220.18);
     assert.equal(snap.currency, "USD");
   });
+
+  it("keeps existing MT5 snapshots identical when liveAccountState matches accountSummary", () => {
+    const mt5SummaryOnly = [
+      { accountSummary: { balance: 10_000, equity: 9_850, currency: "USD" } },
+      { accountSummary: { balance: 25_400.5, equity: 25_100, currency: "EUR" } },
+      { accountSummary: { balance: 8_200, equity: 8_200, currency: "GBP" } },
+      { accountSummary: { balance: 51_000, equity: 49_750, currency: "USD" } },
+      { accountSummary: { balance: 3_330.25, equity: 3_210.1, currency: "USD" } },
+    ];
+    for (const row of mt5SummaryOnly) {
+      const snap = readAccountSnapshot(row);
+      assert.equal(snap.balance, row.accountSummary.balance);
+      assert.equal(snap.equity, row.accountSummary.equity);
+      assert.equal(snap.currency, row.accountSummary.currency);
+    }
+
+    const mt5Both = [
+      {
+        accountSummary: { balance: 12_500, equity: 12_410, currency: "USD" },
+        liveAccountState: { balance: 12_500, equity: 12_410, currency: "USD", source: "mt5" },
+      },
+      {
+        accountSummary: { balance: 88_000, equity: 87_250, currency: "USD" },
+        liveAccountState: { balance: 88_000, equity: 87_250, currency: "USD" },
+      },
+    ];
+    for (const row of mt5Both) {
+      const fromSummary = readAccountSnapshot({ accountSummary: row.accountSummary });
+      const fromBoth = readAccountSnapshot(row);
+      assert.deepEqual(fromBoth, fromSummary);
+      assert.equal(fromBoth.balance, row.liveAccountState.balance);
+      assert.equal(fromBoth.equity, row.liveAccountState.equity);
+    }
+  });
 });

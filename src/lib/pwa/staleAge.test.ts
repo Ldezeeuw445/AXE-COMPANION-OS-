@@ -64,7 +64,7 @@ describe("accountFreshness", () => {
       now: NOW,
     });
     assert.equal(fresh.kind, "live");
-    assert.equal(fresh.badge, "Synced 2m ago");
+    assert.equal(fresh.badge, "Synched 2m ago");
 
     const stale = accountFreshness({
       lastSyncAt: new Date(NOW - ACCOUNT_STALE_MS - 60_000).toISOString(),

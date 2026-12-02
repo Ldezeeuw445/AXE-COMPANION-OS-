@@ -29,6 +29,7 @@ import { BrokerConnectWizard } from "@/components/accounts/BrokerConnectWizard";
 import { Mt5ProvisioningAutoPoll } from "@/components/accounts/Mt5ProvisioningAutoPoll";
 import { friendlyProviderStatus } from "@/lib/accounts/accountUiLabels";
 import { isAlpacaAccount, isDemoAccount, isIbkrAccount } from "@/lib/broker/accountKind";
+import { IbkrAccountFigures } from "@/components/ibkr/IbkrAccountFigures";
 import { IbkrConnectCard } from "@/components/ibkr/IbkrConnectCard";
 import { disconnectIbkrAccountAction } from "@/app/actions/ibkr";
 import { IBKR_READ_ONLY_LABEL } from "@/lib/ibkr/constants";
@@ -358,7 +359,7 @@ function AccountCard({
         )}
       </div>
 
-      {ledger && (ledger.tradeCount > 0 || ledger.balance != null) ? (
+      {ledger && (ledger.tradeCount > 0 || ledger.balance != null || ledger.equity != null) ? (
         <div className="mt-3 rounded-xl border border-white/[0.05] bg-black/20 px-3 py-2" data-testid="account-ledger">
           <div className="mb-1.5 flex items-center justify-end">
             <StaleAgeBadge
@@ -367,32 +368,38 @@ function AccountCard({
               testId={`account-stale-${account.id}`}
             />
           </div>
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="text-white/35">Realized (closed trades)</span>
-            <span
-              className={`font-mono font-semibold tabular-nums ${
-                ledger.netPnl >= 0 ? "text-cyan-300" : "text-rose-300"
-              }`}
-            >
-              {formatSignedMoney(ledger.netPnl)}
-              {ledger.currency ? ` ${ledger.currency}` : ""}
-            </span>
-          </div>
-          <div className="mt-1 flex items-center justify-between text-[10px] text-white/35">
-            <span>
-              {ledger.tradeCount} trades · {ledger.wins}W / {ledger.losses}L
-              {ledger.fees !== 0 ? ` · fees ${formatSignedMoney(ledger.fees)}` : ""}
-            </span>
-            {ledger.balance != null ? (
-              <span className="font-mono tabular-nums">
-                Broker {formatSignedMoney(ledger.balance)}
-                {ledger.currency ? ` ${ledger.currency}` : ""}
-              </span>
-            ) : null}
-          </div>
-          {ledger.hasBothViews ? (
-            <p className="mt-1.5 text-[9px] leading-relaxed text-white/28">{ledger.caveat}</p>
-          ) : null}
+          {isIbkr ? (
+            <IbkrAccountFigures ledger={ledger} />
+          ) : (
+            <>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-white/35">Realized (closed trades)</span>
+                <span
+                  className={`font-mono font-semibold tabular-nums ${
+                    ledger.netPnl >= 0 ? "text-cyan-300" : "text-rose-300"
+                  }`}
+                >
+                  {formatSignedMoney(ledger.netPnl)}
+                  {ledger.currency ? ` ${ledger.currency}` : ""}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center justify-between text-[10px] text-white/35">
+                <span>
+                  {ledger.tradeCount} trades · {ledger.wins}W / {ledger.losses}L
+                  {ledger.fees !== 0 ? ` · fees ${formatSignedMoney(ledger.fees)}` : ""}
+                </span>
+                {ledger.balance != null ? (
+                  <span className="font-mono tabular-nums">
+                    Broker {formatSignedMoney(ledger.balance)}
+                    {ledger.currency ? ` ${ledger.currency}` : ""}
+                  </span>
+                ) : null}
+              </div>
+              {ledger.hasBothViews ? (
+                <p className="mt-1.5 text-[9px] leading-relaxed text-white/28">{ledger.caveat}</p>
+              ) : null}
+            </>
+          )}
         </div>
       ) : null}
 

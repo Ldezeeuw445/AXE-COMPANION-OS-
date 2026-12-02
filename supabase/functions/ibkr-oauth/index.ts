@@ -1,17 +1,35 @@
 // supabase/functions/ibkr-oauth/index.ts
 // ─────────────────────────────────────────────────────────────────────
 // Shared IBKR OAuth2 + PKCE callback for AXE Companion and Trading OS.
-// Source is in this PR; do not deploy until Luka approves.
+// ONE OAuth client, ONE redirect URI. Connecting from either app writes the
+// same user_broker_accounts row (provider=ibkr, connection_method=cloud_ibkr)
+// and the same token key, so the apps cannot disconnect each other.
 //
 // Phase 1: scope mcp.read only. Never requests mcp.write or mcp.orders.*.
-// Tokens go to Supabase Vault. broker_connection_secrets stores only vault_key.
+// Tokens: public.axe_set_app_secret / axe_get_app_secrets / axe_delete_app_secret
+// (service_role, app = ibkr_mcp). broker_connection_secrets stores only the key name.
 //
-// Auth: start uses the signed-in user's JWT. The IBKR callback has no JWT
-// (verify_jwt stays false). PKCE verifier lives in Vault keyed by state.
+// Trading OS start (same as Companion):
+//   POST {SUPABASE_URL}/functions/v1/ibkr-oauth?action=start
+//   Headers:
+//     Authorization: Bearer {signed-in user's Supabase JWT}
+//     apikey: {NEXT_PUBLIC_SUPABASE_ANON_KEY}
+//     Content-Type: application/json
+//   Body JSON:
+//     { "return_to": "https://www.tradingosapp.com/<tos-path>?ibkr=connected" }
+//   200: { "ok": true, "authorizeUrl": "https://api.ibkr.com/oauth2/authorize?..." }
+//   Then redirect the browser to authorizeUrl. IBKR returns here; we redirect
+//   to return_to (allowlisted host). Default hosts include tradingosapp.com.
 //
+// Auth: start uses the signed-in user's JWT from either app. The IBKR callback
+// has no JWT (verify_jwt stays false). PKCE verifier is an axe_ops secret
+// keyed by state nonce.
+//
+// Source is in this PR; do not deploy until Luka approves.
 // Deploy later: supabase functions deploy ibkr-oauth --no-verify-jwt
 // Secrets: SUPABASE_SERVICE_ROLE_KEY (automatic), IBKR_OAUTH_STATE_SECRET,
-//          optional IBKR_OAUTH_REDIRECT_URI / IBKR_OAUTH_CLIENT_ID
+//          optional IBKR_OAUTH_REDIRECT_URI / IBKR_OAUTH_CLIENT_ID,
+//          optional IBKR_OAUTH_ALLOWED_RETURN_HOSTS
 // ─────────────────────────────────────────────────────────────────────
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -24,9 +42,11 @@ import {
   IBKR_OAUTH_CLIENT_VAULT_NAME,
   IBKR_OAUTH_REGISTER,
   IBKR_OAUTH_TOKEN,
+  IBKR_DEFAULT_RETURN_HOSTS,
   IBKR_PKCE_VAULT_PREFIX,
   IBKR_PROVIDER,
   IBKR_READ_SCOPE,
+  IBKR_SECRET_APP,
   IBKR_SNAPSHOT_SOURCE,
   IBKR_TOKEN_VAULT_PREFIX,
   IBKR_TRADING_MODE,
@@ -35,6 +55,7 @@ import {
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
@@ -118,60 +139,35 @@ async function verifyState(state: string): Promise<SignedState> {
   return parsed;
 }
 
-function vaultHeaders(): HeadersInit {
-  const key = env("SUPABASE_SERVICE_ROLE_KEY");
-  return {
-    apikey: key,
-    Authorization: `Bearer ${key}`,
-    "Accept-Profile": "vault",
-    "Content-Profile": "vault",
-    Accept: "application/json",
-    "Content-Type": "application/json",
-  };
-}
-
-function restUrl(): string {
-  return `${env("SUPABASE_URL").replace(/\/+$/, "")}/rest/v1`;
-}
-
 async function vaultRead(name: string): Promise<{ id: string; decrypted: string } | null> {
-  const res = await fetch(
-    `${restUrl()}/decrypted_secrets?name=eq.${encodeURIComponent(name)}&select=id,name,decrypted_secret`,
-    { headers: vaultHeaders() },
-  );
-  if (!res.ok) throw new Error(`Vault read failed (${res.status}). Expose the vault schema on the API.`);
-  const rows = (await res.json()) as Array<{ id: string; decrypted_secret: string }>;
-  const row = rows[0];
-  if (!row?.decrypted_secret) return null;
-  return { id: row.id, decrypted: row.decrypted_secret };
+  const admin = adminClient();
+  const { data, error } = await admin.rpc("axe_get_app_secrets", { p_app: IBKR_SECRET_APP });
+  if (error) throw new Error(`axe_get_app_secrets failed: ${error.message}`);
+  const rows = (data ?? []) as Array<{ key?: string; value?: string }>;
+  const row = rows.find((r) => r.key === name);
+  const value = typeof row?.value === "string" ? row.value : "";
+  if (!value) return null;
+  return { id: name, decrypted: value };
 }
 
 async function vaultUpsert(name: string, secret: string, description: string): Promise<void> {
-  const existing = await vaultRead(name).catch(() => null);
-  if (existing?.id) {
-    const res = await fetch(`${restUrl()}/rpc/update_secret`, {
-      method: "POST",
-      headers: vaultHeaders(),
-      body: JSON.stringify({ id: existing.id, new_secret: secret, new_name: name, new_description: description }),
-    });
-    if (!res.ok) throw new Error(`Vault update failed (${res.status}).`);
-    return;
-  }
-  const res = await fetch(`${restUrl()}/rpc/create_secret`, {
-    method: "POST",
-    headers: vaultHeaders(),
-    body: JSON.stringify({ new_secret: secret, new_name: name, new_description: description }),
+  const admin = adminClient();
+  const { error } = await admin.rpc("axe_set_app_secret", {
+    p_app: IBKR_SECRET_APP,
+    p_key: name,
+    p_value: secret,
+    p_description: description,
   });
-  if (!res.ok) throw new Error(`Vault create failed (${res.status}).`);
+  if (error) throw new Error(`axe_set_app_secret failed: ${error.message}`);
 }
 
 async function vaultDelete(name: string): Promise<void> {
-  const existing = await vaultRead(name).catch(() => null);
-  if (!existing?.id) return;
-  await fetch(`${restUrl()}/secrets?id=eq.${encodeURIComponent(existing.id)}`, {
-    method: "DELETE",
-    headers: vaultHeaders(),
+  const admin = adminClient();
+  const { error } = await admin.rpc("axe_delete_app_secret", {
+    p_app: IBKR_SECRET_APP,
+    p_key: name,
   });
+  if (error) throw new Error(`axe_delete_app_secret failed: ${error.message}`);
 }
 
 function adminClient() {
@@ -223,7 +219,7 @@ async function ensureClient(redirect: string): Promise<DcrClient> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      client_name: "AXE Companion",
+      client_name: "AXE Companion / Trading OS",
       redirect_uris: [redirect],
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],
@@ -255,7 +251,7 @@ function allowedReturnHosts(): string[] {
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-  return ["www.axecompanion.com", "axecompanion.com", "localhost", "127.0.0.1", ...extra];
+  return [...IBKR_DEFAULT_RETURN_HOSTS, ...extra];
 }
 
 function sanitizeReturnTo(raw: string | null | undefined): string {

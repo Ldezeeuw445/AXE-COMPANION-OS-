@@ -14,3 +14,12 @@ export const IBKR_VAULT_PROVIDER = "supabase_vault";
 export const IBKR_OAUTH_CLIENT_VAULT_NAME = "ibkr_oauth_dcr_client";
 export const IBKR_PKCE_VAULT_PREFIX = "ibkr_oauth_pkce_";
 export const IBKR_TOKEN_VAULT_PREFIX = "ibkr_mcp_tokens_";
+export const IBKR_SECRET_APP = "ibkr_mcp";
+export const IBKR_DEFAULT_RETURN_HOSTS = [
+  "www.axecompanion.com",
+  "axecompanion.com",
+  "www.tradingosapp.com",
+  "tradingosapp.com",
+  "localhost",
+  "127.0.0.1",
+];

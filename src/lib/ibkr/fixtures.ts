@@ -7,7 +7,7 @@ import type {
   IbkrOpenPosition,
 } from "./types";
 
-/** Clearly fake IBKR snapshot for UI review and screenshots. Never a live account. */
+/** Clearly fake IBKR snapshot for unit tests and the local screenshot harness. Never a public route. */
 export const IBKR_FIXTURE_CONNECTED_AT = "2026-12-02T10:00:00.000Z";
 export const IBKR_FIXTURE_SNAPSHOT_AT = "2026-12-02T11:20:00.000Z";
 

@@ -93,7 +93,7 @@ export async function storeIbkrTokens(
   tokens: IbkrOAuthTokens,
 ): Promise<string> {
   const cfg = vaultConfigFromEnv();
-  if (!cfg) throw new Error("Supabase Vault is not configured (need SUPABASE_SERVICE_ROLE_KEY).");
+  if (!cfg) throw new Error("IBKR token store is not configured (need SUPABASE_SERVICE_ROLE_KEY).");
   return vaultUpsertSecret(
     cfg,
     tokenVaultName(userId, accountId),
