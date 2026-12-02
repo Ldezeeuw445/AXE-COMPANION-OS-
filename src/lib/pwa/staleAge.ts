@@ -142,9 +142,9 @@ export function accountFreshness(input: {
     const compact = freshness.ageMs != null ? formatCompactAge(freshness.ageMs) : null;
     return {
       ...freshness,
-      badge: compact ? `Synched ${compact} ago` : "Synched",
+      badge: compact ? `Synced ${compact} ago` : "Synced",
       title: compact
-        ? `Account figures synched ${compact} ago.`
+        ? `Account figures synced ${compact} ago.`
         : "Account figures are in sync.",
     };
   }

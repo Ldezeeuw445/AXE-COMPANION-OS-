@@ -36,7 +36,7 @@ export function IbkrUiHarness() {
         label={IBKR_FIXTURE_ACCOUNT_LABEL}
         maskedLogin="IBKR · read-only"
         ledger={FIXTURE_LEDGER}
-        freshnessBadge="Synched 0s ago"
+        freshnessBadge="Synced 0s ago"
       />
       <div data-testid="ibkr-cockpit-preview">
         <IbkrCockpitPanel view={{ ...view, fixture: true }} />
