@@ -31,6 +31,7 @@ export function createAxeBrokerRegistry(
     createMt5BrokerApiAdapter(supabase, userId),
     axeDemoBrokerApi,
     createAlpacaBrokerApiAdapter(supabase, userId),
+    // IBKR MCP OAuth is a separate read-only path. Do not register the Gateway/TWS adapter.
     ibkrStubBrokerApi,
   ]);
 }

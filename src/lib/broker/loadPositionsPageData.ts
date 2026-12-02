@@ -4,6 +4,9 @@ import { getMetaApiToken } from "@/lib/mt5/metaApiEnv";
 import { clientGetPositions, clientGetOrders, clientGetAccountInformation } from "@/lib/mt5/metaApiClient";
 import { asFiniteNumber } from "@/lib/journal/tradePnl";
 import { loadPaperPositions } from "@/lib/broker/loadPaperPositions";
+import { IBKR_CONNECTION_METHOD } from "@/lib/ibkr/constants";
+import { isIbkrMcpEnabled } from "@/lib/ibkr/env";
+import type { IbkrOpenPosition } from "@/lib/ibkr/types";
 
 export type OpenPositionRow = {
   id: string;
@@ -140,6 +143,53 @@ export async function loadPositionsPageData(): Promise<PositionsPageData> {
 
     const isPaper =
       activeAccount?.connection_method === "demo_paper" || activeAccount?.provider === "demo";
+
+    const isIbkr =
+      isIbkrMcpEnabled() &&
+      (activeAccount?.connection_method === IBKR_CONNECTION_METHOD || activeAccount?.provider === "ibkr");
+    if (isIbkr) {
+      const { data: ibkrRow } = await supabase
+        .from("user_broker_accounts")
+        .select("id,metadata,last_sync_at,provider_status")
+        .eq("user_id", user.id)
+        .eq("id", activeId)
+        .maybeSingle();
+      const meta = (ibkrRow?.metadata ?? {}) as Record<string, unknown>;
+      const live =
+        meta.liveAccountState && typeof meta.liveAccountState === "object" && !Array.isArray(meta.liveAccountState)
+          ? (meta.liveAccountState as Record<string, unknown>)
+          : {};
+      const open = Array.isArray(meta.openPositions) ? (meta.openPositions as IbkrOpenPosition[]) : [];
+      return {
+        positions: open.map((p) => ({
+          id: p.id,
+          symbol: p.symbol,
+          side: p.side === "short" ? "sell" : "buy",
+          volume: p.quantity,
+          openPrice: p.avgPrice,
+          currentPrice: p.marketPrice,
+          profit: p.unrealizedPnl,
+          stopLoss: null,
+          takeProfit: null,
+          openTime: null,
+        })),
+        pendingOrders: [],
+        accountSummary: {
+          balance: typeof live.balance === "number" ? live.balance : null,
+          equity: typeof live.equity === "number" ? live.equity : typeof live.netLiquidation === "number" ? live.netLiquidation : null,
+          margin: null,
+          freeMargin: typeof live.buyingPower === "number" ? live.buyingPower : null,
+          marginLevel: null,
+          currency: typeof live.currency === "string" ? live.currency : null,
+        },
+        lastSyncAt: (ibkrRow?.last_sync_at as string | null) ?? null,
+        figuresFromCache: true,
+        providerStatus: (ibkrRow?.provider_status as string | null) ?? "connected",
+        error: null,
+        hint: open.length === 0 ? "IBKR · alleen lezen — no open positions in the last snapshot." : "IBKR · alleen lezen",
+        brokerAccountId: activeId,
+      };
+    }
 
     if (isPaper) {
       const paper = await loadPaperPositions(supabase, user.id, activeId);

@@ -36,4 +36,19 @@ describe("reconcileAccountLedger", () => {
       currency: null,
     });
   });
+
+  it("reads IBKR liveAccountState when accountSummary is absent", () => {
+    const snap = readAccountSnapshot({
+      liveAccountState: {
+        netLiquidation: 248650.42,
+        equity: 248650.42,
+        balance: 61220.18,
+        currency: "usd",
+        source: "ibkr_mcp",
+      },
+    });
+    assert.equal(snap.equity, 248650.42);
+    assert.equal(snap.balance, 61220.18);
+    assert.equal(snap.currency, "USD");
+  });
 });

@@ -1,6 +1,8 @@
 import { callLLM, streamLLM, type LLMMessage } from "@/services/llmClient";
 import type { TradingOSContext } from "@/types/context";
 import { liveAccountPromptBlock } from "@/lib/chat/liveAccountContext";
+import { ibkrReadOnlyPromptBlock, isIbkrReadOnlyAccount } from "@/lib/ibkr/chatContext";
+import { IBKR_READ_ONLY_LABEL } from "@/lib/ibkr/constants";
 import type OpenAI from "openai";
 
 const AXE_SYSTEM_PROMPT = `You are AXE — a battle-tested trading companion: sharp on desktop (Trading OS) and standalone in AXE Companion on web and phone. You think like a senior prop trader. You do not teach basics. You do not hedge your words. You analyse, challenge, and sharpen.
@@ -905,10 +907,16 @@ function buildSessionLockFromContext(context: TradingOSContext): string {
   const canonical =
     chart?.lastPrice ?? chart?.lastBid ?? chart?.lastAsk ?? null;
   const accountLabel = activeAccount?.label ?? "NONE";
+  const ibkrLock = isIbkrReadOnlyAccount({
+    provider: activeAccount?.provider,
+    connectionMethod: null,
+  })
+    ? ` · ${IBKR_READ_ONLY_LABEL}`
+    : "";
 
   return [
     "SESSION LOCK — APPLY ON EVERY ANSWER",
-    `Active account: ${accountLabel}${activeAccountId ? ` (${activeAccountId})` : ""}`,
+    `Active account: ${accountLabel}${activeAccountId ? ` (${activeAccountId})` : ""}${ibkrLock}`,
     `Active pair/timeframe: ${activePair} ${activeTf}`,
     `Broker symbol: ${brokerSymbol}`,
     `Canonical broker price regime: ${canonical != null ? String(canonical) : "unavailable"}`,
@@ -1241,7 +1249,8 @@ export function buildAxeMessagesFromContext(
         context.companion_active_account_id && a.id === context.companion_active_account_id
           ? " [ACTIVE]"
           : "";
-      return `— ${a.label} (${a.provider}) status:${a.status ?? "—"}${active}`;
+      const ibkr = a.provider === "ibkr" ? ` · ${IBKR_READ_ONLY_LABEL}` : "";
+      return `— ${a.label} (${a.provider}) status:${a.status ?? "—"}${active}${ibkr}`;
     });
     parts.push(`\nLINKED BROKER ACCOUNTS (Companion)\n${lines.join("\n")}`);
   }
@@ -1277,6 +1286,20 @@ export function buildAxeMessagesFromContext(
   // 11. MT5 account figures — LIVE only when fresh, otherwise LAST KNOWN (stale)
   const accountBlock = liveAccountPromptBlock(context);
   if (accountBlock) parts.push(accountBlock);
+
+  const ibkrAccount =
+    context.axe_context?.accounts.accounts.find((a) => a.active && isIbkrReadOnlyAccount(a)) ??
+    context.axe_context?.accounts.accounts.find((a) => isIbkrReadOnlyAccount(a)) ??
+    null;
+  if (ibkrAccount) {
+    const meta = ibkrAccount.metadata ?? {};
+    const ibkrBlock = ibkrReadOnlyPromptBlock({
+      label: ibkrAccount.label,
+      liveAccountState: (meta.liveAccountState as Record<string, unknown> | undefined) ?? null,
+      openPositions: Array.isArray(meta.openPositions) ? meta.openPositions : null,
+    });
+    if (ibkrBlock) parts.push(ibkrBlock);
+  }
 
   // 12. Live open positions
   if (context.live_positions && context.live_positions.length > 0) {

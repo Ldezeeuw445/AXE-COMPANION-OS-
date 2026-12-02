@@ -103,8 +103,9 @@ export const AXE_BROKER_CATALOG: readonly BrokerAdapter[] = [
   {
     id: "ibkr-style",
     displayName: "Interactive Brokers",
-    description: "IBKR Gateway/TWS with market-data entitlements.",
-    supportedModes: ["paper", "live", "readonly"],
+    description:
+      "Official IBKR MCP (read-only). Connect redirects to IBKR's own login — no username or password in AXE. The Gateway/TWS adapter stays a stub and is not used.",
+    supportedModes: ["readonly"],
     marketData: {
       supportsQuotes: true,
       supportsDepth: true,
@@ -114,20 +115,13 @@ export const AXE_BROKER_CATALOG: readonly BrokerAdapter[] = [
       entitlementsRequired: ["us_stocks", "us_options", "forex"],
     },
     execution: {
-      supportsMarketOrders: true,
-      supportsLimitOrders: true,
-      supportsStopOrders: true,
-      supportsBracketOrders: true,
+      supportsMarketOrders: false,
+      supportsLimitOrders: false,
+      supportsStopOrders: false,
+      supportsBracketOrders: false,
       supportsFractionalShares: false,
     },
-    requiredCredentials: [
-      { key: "username", label: "Username", kind: "text" },
-      { key: "password", label: "Password", kind: "password" },
-      { key: "accountId", label: "Account ID", kind: "text", placeholder: "U1234567" },
-    ],
-    optionalCredentials: [
-      { key: "port", label: "Gateway port", kind: "number", placeholder: "4002" },
-    ],
+    requiredCredentials: [],
   },
 ];
 

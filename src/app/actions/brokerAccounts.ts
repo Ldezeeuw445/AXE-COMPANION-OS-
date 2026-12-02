@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getMetaApiToken } from "@/lib/mt5/metaApiEnv";
 import { provisioningDeleteAccount } from "@/lib/mt5/metaApiClient";
+import { IBKR_CONNECTION_METHOD } from "@/lib/ibkr/constants";
+import { disconnectIbkrAccount } from "@/lib/ibkr/server/account";
 
 function sha256Hex(input: string): string {
   return createHash("sha256").update(input, "utf8").digest("hex");
@@ -108,6 +110,9 @@ export async function deleteBrokerAccountAction(accountId: string): Promise<{ er
 
   const extId = row.external_connection_id as string | null | undefined;
   const method = row.connection_method as string | null | undefined;
+  if (method === IBKR_CONNECTION_METHOD) {
+    await disconnectIbkrAccount(supabase, user.id, accountId);
+  }
   if (extId && (method === "cloud_mt5" || method === "cloud_mt5_disconnected") && getMetaApiToken()) {
     try {
       await provisioningDeleteAccount(extId);

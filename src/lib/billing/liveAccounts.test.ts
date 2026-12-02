@@ -29,6 +29,10 @@ describe("live account classification", () => {
     assert.equal(isLiveBrokerAccount({ connection_method: "cloud_alpaca" }), false);
     assert.equal(isLiveBrokerAccount({ connection_method: "alpaca_paper_byo" }), false);
     assert.equal(isLiveBrokerAccount({ provider: "demo", connection_method: "cloud_mt5" }), false);
+    assert.equal(
+      isLiveBrokerAccount({ connection_method: "cloud_ibkr", trading_mode: "readonly", provider: "ibkr" }),
+      false,
+    );
   });
 
   it("counts trading_mode=live as a fallback", () => {

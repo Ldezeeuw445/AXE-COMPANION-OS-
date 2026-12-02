@@ -31,6 +31,8 @@ import { getUserKnowledgeOverview, type UserKnowledgeOverview } from "@/services
 import { loadAdaptiveSuggestions } from "@/lib/adaptive/server";
 import { loadHomePageData } from "@/lib/home/loadHomePageData";
 import type { AdaptiveSuggestionState } from "@/types/adaptive";
+import { loadIbkrCockpitView } from "@/lib/ibkr/server/cockpit";
+import { IbkrCockpitPanel } from "@/components/ibkr/IbkrCockpitPanel";
 
 const EMPTY_ENTITLEMENT: UserAxeEntitlement = {
   plan: "free",
@@ -44,7 +46,11 @@ const EMPTY_ENTITLEMENT: UserAxeEntitlement = {
 };
 
 export default async function CockpitPage() {
-  const [dash, home] = await Promise.all([getCockpitDashboard(), loadHomePageData()]);
+  const [dash, home, ibkrView] = await Promise.all([
+    getCockpitDashboard(),
+    loadHomePageData(),
+    loadIbkrCockpitView(),
+  ]);
   const supabase = await createServerSupabaseClient();
   let entitlement = EMPTY_ENTITLEMENT;
   let userId: string | undefined;
@@ -92,6 +98,7 @@ export default async function CockpitPage() {
       <ActiveSessionSeed userId={userId ?? null} lastTab="home" />
       <PageTitleInjector title="Home" />
       <HomeDashboard data={home} />
+      {ibkrView ? <IbkrCockpitPanel view={ibkrView} /> : null}
 
       <CockpitLearningSection
         badge={

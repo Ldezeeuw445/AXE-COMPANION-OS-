@@ -4,3 +4,9 @@
 
 [functions.market-proxy]
 verify_jwt = false
+
+# IBKR OAuth callback has no user JWT (IBKR redirects the browser).
+# Start action verifies the Companion/Trading OS user JWT itself.
+# Do not deploy until Luka approves.
+[functions.ibkr-oauth]
+verify_jwt = false

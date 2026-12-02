@@ -5,6 +5,7 @@ import { applyAccountIdReadFilter } from "@/lib/account/accountScopedRows";
 import { readAccountSnapshot, reconcileAccountLedger } from "@/lib/account/reconcileAccountLedger";
 import { loadPositionsPageData } from "@/lib/broker/loadPositionsPageData";
 import { getDemoQuotePrice, isDemoAccount } from "@/lib/broker/demoAccount";
+import { isAccountOffered } from "@/lib/broker/brokerAvailability";
 import { cleanDisplaySymbol } from "@/lib/broker/symbolResolution";
 import { parseBriefSections, sectionDisplayLabel } from "@/lib/briefing/briefBodyFormat";
 import { netPnl } from "@/lib/journal/tradePnl";
@@ -149,14 +150,14 @@ export async function loadHomePageData(): Promise<HomePageData> {
     settled(getActiveBrief(supabase, userId), null),
   ]);
 
-  const accountRows = (accsRes.data ?? []) as Array<{
+  const accountRows = ((accsRes.data ?? []) as Array<{
     id: string;
     label: string;
     mt5_server: string | null;
     connection_method: string | null;
     last_sync_at: string | null;
     metadata: Record<string, unknown> | null;
-  }>;
+  }>).filter((row) => isAccountOffered({ connection_method: row.connection_method }));
   const activeAccountId = (prefsRes.data?.active_account_id as string | null | undefined) ?? null;
 
   const tradesByAccount = new Map<string, { pnl: number; fees: number }[]>();
