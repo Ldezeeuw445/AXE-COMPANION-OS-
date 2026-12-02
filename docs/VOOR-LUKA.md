@@ -34,8 +34,36 @@ Supabase Migrations → Re-run) — als die stappen laat zien, is het opgelost.
 Gemeten: 93 runs van de migratie-workflow, **elke run mislukt**, elke keer
 binnen 3 tot 5 seconden, zonder dat er ook maar één stap is uitgevoerd. Dat is
 geen fout in het script — een script dat faalt, faalt ín een stap. Dit is de
-runner die niet start. De gebruikelijke oorzaak is een bestedingslimiet op
-Actions, of Actions dat voor de repo uitstaat.
+runner die niet start.
+
+**Update 2 december — GitHub zegt het nu zelf, letterlijk.** Het logbestand
+geeft 404, maar de mislukking staat óók als annotatie bij de check-run, en
+die is wél te lezen:
+
+```bash
+SHA=$(gh api repos/Ldezeeuw445/AXE-COMPANION-OS-/actions/runs/<run>/ --jq .head_sha)
+ID=$(gh api repos/Ldezeeuw445/AXE-COMPANION-OS-/commits/$SHA/check-runs --jq '.check_runs[0].id')
+gh api repos/Ldezeeuw445/AXE-COMPANION-OS-/check-runs/$ID/annotations
+```
+
+Antwoord, woordelijk:
+
+> The job was not started because your account is locked due to a billing issue.
+
+Dus geen bestedingslimiet en geen uitgezette Actions: **het account zelf is
+op slot door een betaalkwestie.** Twee dingen in de tekst hierboven waren
+daarmee mis, en dat verandert waar je moet kijken:
+
+- De repo is **publiek**, niet privé (gemeten: `"visibility": "public"`).
+  Publieke repo's hebben gratis Actions-minuten, dus "de minuten zijn op" kan
+  het nooit geweest zijn. Naar het spending limit kijken helpt niet.
+- Het is niet repo-specifiek. **AXE CORE heeft hetzelfde**: 100 runs daar,
+  100 keer mislukt, en de nieuwste job heeft zelfs geen starttijd. Twee repo's,
+  één account, dezelfde oorzaak.
+
+Waar je dan moet zijn: github.com → Settings → **Billing and plans** → of er
+een betaling open staat of een kaart is verlopen. Zodra dat los is, draait
+alles weer; er hoeft niets aan de workflows te gebeuren.
 
 Wat dat al die tijd gekost heeft:
 
@@ -45,12 +73,40 @@ Wat dat al die tijd gekost heeft:
 - **De MetaApi-streamer deployt niet** bij een push.
 - **De edge functions deployen niet** bij een push.
 
-Waar je moet zijn: github.com → je profiel → Settings → Billing and plans →
-spending limits, en Settings → Actions van de repo zelf om te zien of Actions
-aan staat. Zet je het aan, dan loopt de rest vanzelf weer: de workflows
-hebben `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` en
-`SUPABASE_DB_PASSWORD` nodig, en slaan netjes over als die ontbreken in
-plaats van te ontploffen.
+**En let op: met billing los is het nog niet klaar.** Er zit een tweede ding
+onder, en dat is lastiger, want het was groen.
+
+Gemeten 2 december: de laatste geslaagde migratie-run (3 juli) deed dit:
+
+| stap | uitkomst |
+|---|---|
+| Checkout | geslaagd |
+| Setup Supabase CLI | geslaagd |
+| Link project | **overgeslagen** |
+| Apply migrations | **overgeslagen** |
+| Skip notice (missing secrets) | geslaagd |
+
+Die run paste dus **geen enkele migratie toe**, en meldde zich groen. En zo
+waren ze alle dertien. Dat verklaart "geen enkele migratie is ooit vanzelf
+toegepast" beter dan de lock doet: de lock begon pas in september, dit was er
+van het begin af aan.
+
+De oorzaak is die `if:` op de twee echte stappen. Ontbreekt één van
+`SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` of `SUPABASE_DB_PASSWORD`,
+dan worden ze overgeslagen, roept de skip-notice een waarschuwing, en is de
+job **success**. Een poort die groen wordt omdat hij niets gedaan heeft is
+erger dan een rode poort: je gaat ervan uit dat je migraties live staan.
+
+De reparatie ligt klaar op de tak **`fix/migratie-skip-faalt`**: die skip
+faalt dan in plaats van groen te worden, en zegt wélke van de drie secrets
+ontbreekt. Ik heb hem niet op `main` gezet, want pushen naar `main` is hier
+deployen en jij hebt er niet om gevraagd — zeg het en hij staat er binnen een
+minuut op.
+
+Zodra billing los is en die run rood wordt met "geen secrets gezet", is dát
+het antwoord: de drie secrets moeten erin, bij Settings → Secrets and
+variables → Actions. Wordt hij daarna groen, dan zijn je migraties écht
+toegepast.
 
 Tot die tijd blijft het handwerk, en dan moet iemand er elke keer aan denken.
 
