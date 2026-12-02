@@ -176,7 +176,7 @@ export default async function MarketContextPage({ searchParams }: PageProps) {
             </h2>
           </div>
           <span className="text-[10px] text-tos-dim">
-            {ctx.fearGreed ? `As of ${ctx.fearGreed.asOf}` : "Sentiment unavailable"}
+            {ctx.fearGreed ? `As of ${formatFearGreedDate(ctx.fearGreed.asOf)}` : "Sentiment unavailable"}
           </span>
         </div>
         {ctx.fearGreed ? (
@@ -459,8 +459,14 @@ function NewsRow({ item }: { item: NewsItem }) {  const date = item.publishedAt
   );
 }
 
-function FearGreedBandBadge({ band }: { band: FearGreedReading["band"] }) {
-  const map: Record<FearGreedReading["band"], string> = {
+/** "2026-12-02T00:00:00.000Z" → "2 Dec 2026"; unparseable input shows as-is. */
+function formatFearGreedDate(asOf: string): string {
+  const d = new Date(asOf);
+  if (Number.isNaN(d.getTime())) return asOf;
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+function FearGreedBandBadge({ band }: { band: FearGreedReading["band"] }) {  const map: Record<FearGreedReading["band"], string> = {
     "Extreme Fear": "border-rose-400/40 bg-rose-400/10 text-rose-200/95",
     Fear: "border-rose-400/30 bg-rose-400/[0.07] text-rose-200/90",
     Neutral: "border-white/12 bg-white/[0.04] text-tos-dim",
