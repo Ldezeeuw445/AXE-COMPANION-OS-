@@ -44,6 +44,9 @@ export function isProtectedPath(pathname: string): boolean {
  * (`/login?next=/upgrade` on the landing checkout) and `safeAppPath` keeps
  * it on-app.
  */
-export function loginRedirectSearch(pathname: string): string {
-  return new URLSearchParams({ next: pathname }).toString();
+export function loginRedirectSearch(pathname: string, search = ""): string {
+  // The landing's yearly button lands on /upgrade?billing=yearly: keep that
+  // one choice through sign-in (safeAppPath allows exactly this query).
+  const yearly = pathname === "/upgrade" && new URLSearchParams(search).get("billing") === "yearly";
+  return new URLSearchParams({ next: yearly ? "/upgrade?billing=yearly" : pathname }).toString();
 }

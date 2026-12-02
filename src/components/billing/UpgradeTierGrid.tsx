@@ -11,8 +11,10 @@ import {
   type AxePlanId,
 } from "@/lib/billing/tiers";
 import type { UserAxeEntitlement, BillingCatalogState } from "@/lib/billing/types";
+import { type BillingInterval, yearlyPriceEur } from "@/lib/billing/paymentLinks";
 
 type Props = {
+  interval?: BillingInterval;
   entitlement: UserAxeEntitlement;
   catalog: BillingCatalogState;
   userId: string | null;
@@ -37,6 +39,7 @@ function tierVisible(
 }
 
 export function UpgradeTierGrid({
+  interval = "monthly",
   entitlement,
   catalog,
   userId,
@@ -58,6 +61,7 @@ export function UpgradeTierGrid({
           <TierCard
             key={tier.id}
             tier={tier}
+            interval={interval}
             isCurrent={entitlement.plan === tier.id}
             checkoutHref={checkoutLinks[tier.id] ?? null}
             billingReady={billingReady[tier.id] ?? false}
@@ -100,6 +104,7 @@ export function UpgradeTierGrid({
 
 function TierCard({
   tier,
+  interval,
   isCurrent,
   checkoutHref,
   billingReady,
@@ -108,6 +113,7 @@ function TierCard({
   founderPriceLocked = false,
 }: {
   tier: AxeBillingTier;
+  interval: BillingInterval;
   isCurrent: boolean;
   checkoutHref: string | null;
   billingReady: boolean;
@@ -139,11 +145,16 @@ function TierCard({
       </div>
 
       <p className="mt-2 font-mono text-3xl font-semibold tracking-tight text-tos-text">
-        {tier.priceEurMonthly == null ? "—" : `€${tier.priceEurMonthly}`}
+        {tier.priceEurMonthly == null
+          ? "—"
+          : `€${interval === "yearly" && tier.priceEurMonthly > 0 ? yearlyPriceEur(tier.priceEurMonthly) : tier.priceEurMonthly}`}
         {tier.priceEurMonthly != null && tier.priceEurMonthly > 0 ? (
-          <span className="text-base text-tos-muted">/mo</span>
+          <span className="text-base text-tos-muted">{interval === "yearly" ? "/yr" : "/mo"}</span>
         ) : null}
       </p>
+      {interval === "yearly" && tier.priceEurMonthly != null && tier.priceEurMonthly > 0 ? (
+        <p className="text-[10px] text-tos-dim">Two months free · billed once a year</p>
+      ) : null}
       <p className="mt-1 text-[11px] leading-relaxed text-tos-dim">{tier.headline}</p>
 
       <ul className="mt-4 flex-1 space-y-1.5 text-xs text-tos-muted">

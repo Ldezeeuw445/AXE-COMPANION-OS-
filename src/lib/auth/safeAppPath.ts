@@ -39,5 +39,8 @@ export function safeAppPath(raw: string | null | undefined): string {
     return DEFAULT_AFTER_LOGIN;
   }
   const path = trimmed.split("?")[0]?.split("#")[0] ?? "";
-  return ALLOWED.has(path) ? path : DEFAULT_AFTER_LOGIN;
+  if (!ALLOWED.has(path)) return DEFAULT_AFTER_LOGIN;
+  // The only query kept: the yearly billing choice on /upgrade.
+  if (path === "/upgrade" && /[?&]billing=yearly(&|#|$)/.test(trimmed)) return "/upgrade?billing=yearly";
+  return path;
 }

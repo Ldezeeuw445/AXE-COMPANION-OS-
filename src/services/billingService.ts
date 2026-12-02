@@ -1,4 +1,5 @@
 import "server-only";
+import { type BillingInterval, withClientReference, yearlyPaymentLink } from "@/lib/billing/paymentLinks";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -65,7 +66,12 @@ export async function getBillingCatalogState(
 export function paymentLinkForTier(
   tierId: AxePlanId,
   userId: string | null,
+  interval: BillingInterval = "monthly",
 ): string | null {
+  if (interval === "yearly") {
+    const yearly = yearlyPaymentLink(tierId);
+    return yearly ? withClientReference(yearly, userId) : null;
+  }
   const envKey =
     tierId === "core"
       ? process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK_CORE?.trim()
@@ -78,18 +84,10 @@ export function paymentLinkForTier(
           ? process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK_ELITE?.trim()
           : null;
 
-  if (!envKey || !userId) return envKey ?? null;
-
-  try {
-    const url = new URL(envKey);
-    url.searchParams.set("client_reference_id", userId);
-    return url.toString();
-  } catch {
-    const sep = envKey.includes("?") ? "&" : "?";
-    return `${envKey}${sep}client_reference_id=${encodeURIComponent(userId)}`;
-  }
+  if (!envKey) return null;
+  return withClientReference(envKey, userId);
 }
 
-export function isBillingConfiguredForTier(tierId: AxePlanId): boolean {
-  return Boolean(paymentLinkForTier(tierId, "preview"));
+export function isBillingConfiguredForTier(tierId: AxePlanId, interval: BillingInterval = "monthly"): boolean {
+  return Boolean(paymentLinkForTier(tierId, "preview", interval));
 }
