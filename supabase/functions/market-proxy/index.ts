@@ -201,6 +201,28 @@ async function handleEconomicCalendar(env: Record<string, string>, daysAhead = 5
   }
 }
 
+// ── Finnhub earnings calendar ──────────────────────────────────────────
+// Raw rows; the Next.js cron maps and stores them (src/lib/market/earningsCalendar.ts).
+async function handleEarningsCalendar(env: Record<string, string>, from: unknown, to: unknown): Promise<Response> {
+  const apiKey = resolveFinnhubKey(env);
+  if (!apiKey) {
+    return json({ ok: false, error: "FINNHUB_API_KEY not configured" }, 503);
+  }
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  const f = String(from ?? "");
+  const t = String(to ?? "");
+  if (!dateRe.test(f) || !dateRe.test(t)) {
+    return json({ ok: false, error: "invalid_date_range" }, 400);
+  }
+  const params = new URLSearchParams({ from: f, to: t, token: apiKey });
+  const res = await fetch(`https://finnhub.io/api/v1/calendar/earnings?${params.toString()}`);
+  if (!res.ok) {
+    return json({ ok: false, error: `finnhub_${res.status}` }, res.status === 401 || res.status === 403 ? 503 : 502);
+  }
+  const body = await res.json();
+  return json({ ok: true, data: { earningsCalendar: body?.earningsCalendar ?? [] } });
+}
+
 function mapImpact(raw: string | null): string {
   if (!raw) return "unknown";
   const v = String(raw).toLowerCase();
@@ -247,6 +269,8 @@ serve(async (req: Request) => {
         return await handleMacroSnapshot(env);
       case "economicCalendar":
         return await handleEconomicCalendar(env, body?.daysAhead ?? 5);
+      case "earningsCalendar":
+        return await handleEarningsCalendar(env, body?.from, body?.to);
       default:
         return json({ ok: false, error: `unknown action: ${action}` }, 400);
     }

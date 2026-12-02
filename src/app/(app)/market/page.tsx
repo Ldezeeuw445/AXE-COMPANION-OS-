@@ -4,6 +4,7 @@ import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Badge } from "@/components/ui/Badge";
 import { AxeTopBarInjector } from "@/components/axe/AxeTopBarInjector";
 import { SymbolDropdown } from "@/components/market/SymbolDropdown";
+import { EarningsCalendarPanel } from "@/components/market/EarningsCalendarPanel";
 import { type AxeToolbarSection } from "@/components/axe/AxeContextToolbar";
 import { LiveStatusReporter } from "@/components/shell/LiveStatusReporter";
 import { listWatchlistItems } from "@/app/(app)/settings/actions";
@@ -279,6 +280,9 @@ export default async function MarketContextPage({ searchParams }: PageProps) {
           </div>
         )}
       </GlassPanel>
+
+      {/* Earnings */}
+      <EarningsCalendarPanel />
 
       {/* News */}
       <SourceBadge label="AXE News" ready={newsReady} configured={ctx.providers.some((p) => ["perigon", "polygon", "finnhub", "eodhd"].includes(p.id) && p.state === "live")} description="Server-side news feeds" />

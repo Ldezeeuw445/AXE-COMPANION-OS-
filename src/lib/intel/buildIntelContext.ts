@@ -100,7 +100,10 @@ export function buildIntelContext(intel: IntelSnapshot, symbol?: string, nowMs: 
     parts.push(`\n## CHOKEPOINTS (${intel.chokepoints.length})`);
     for (const c of intel.chokepoints.slice(0, 6)) {
       parts.push(
-        `- ${c.name}: risk ${c.riskLevel}${c.riskFactors ? ` — ${c.riskFactors.slice(0, 120)}` : ""}`,
+        `- ${c.name}: reference risk ${c.riskLevel}${c.riskFactors ? ` — ${c.riskFactors.slice(0, 120)}` : ""}` +
+          (c.liveActivity
+            ? ` | live: ${c.liveActivity.militaryAircraft24h} military aircraft (24h), ${c.liveActivity.naturalEvents7d} natural events (7d) nearby`
+            : " | live activity unavailable"),
       );
     }
   }
