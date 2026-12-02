@@ -115,7 +115,7 @@ export async function proxy(request: NextRequest) {
   if (isProtectedPath(path) && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.search = loginRedirectSearch(path);
+    url.search = loginRedirectSearch(path, request.nextUrl.search);
     url.hash = "";
     return NextResponse.redirect(url);
   }

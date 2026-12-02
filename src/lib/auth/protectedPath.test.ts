@@ -1,3 +1,4 @@
+import { safeAppPath } from "./safeAppPath";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
@@ -59,5 +60,13 @@ describe("loginRedirectSearch", () => {
     assert.equal(params.get("next"), "/wallets");
     const settings = new URLSearchParams(loginRedirectSearch("/settings"));
     assert.equal(settings.get("next"), "/settings");
+  });
+  it("keeps the yearly billing choice on /upgrade, and nothing else", () => {
+    assert.equal(new URLSearchParams(loginRedirectSearch("/upgrade", "?billing=yearly")).get("next"), "/upgrade?billing=yearly");
+    assert.equal(new URLSearchParams(loginRedirectSearch("/upgrade", "?x=1")).get("next"), "/upgrade");
+    assert.equal(new URLSearchParams(loginRedirectSearch("/wallets", "?billing=yearly")).get("next"), "/wallets");
+    assert.equal(safeAppPath("/upgrade?billing=yearly"), "/upgrade?billing=yearly");
+    assert.equal(safeAppPath("/upgrade?billing=yearly&evil=//x"), "/upgrade?billing=yearly");
+    assert.ok(!safeAppPath("/upgrade?next=https://evil").includes("evil"));
   });
 });
