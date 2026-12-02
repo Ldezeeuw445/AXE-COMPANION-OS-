@@ -97,16 +97,14 @@ dan worden ze overgeslagen, roept de skip-notice een waarschuwing, en is de
 job **success**. Een poort die groen wordt omdat hij niets gedaan heeft is
 erger dan een rode poort: je gaat ervan uit dat je migraties live staan.
 
-De reparatie ligt klaar op de tak **`fix/migratie-skip-faalt`**: die skip
-faalt dan in plaats van groen te worden, en zegt wélke van de drie secrets
-ontbreekt. Ik heb hem niet op `main` gezet, want pushen naar `main` is hier
-deployen en jij hebt er niet om gevraagd — zeg het en hij staat er binnen een
-minuut op.
+**Dat is 2 december gerepareerd en staat op `main`:** die skip faalt nu in
+plaats van groen te worden, en zegt wélke van de drie secrets ontbreekt
+(namen, nooit waarden).
 
 Zodra billing los is en die run rood wordt met "geen secrets gezet", is dát
 het antwoord: de drie secrets moeten erin, bij Settings → Secrets and
 variables → Actions. Wordt hij daarna groen, dan zijn je migraties écht
-toegepast.
+toegepast — en dan is dat voor het eerst.
 
 Tot die tijd blijft het handwerk, en dan moet iemand er elke keer aan denken.
 
