@@ -59,6 +59,25 @@ check("de pagina groeit mee op grote schermen", () => {
   assert.match(rule(".cl"), /--maxw:\s*clamp\(1320px,\s*80vw,\s*2000px\)/, "op 3000px+ werd alles klein");
 });
 
+check("de mock-ups groeien mee op grote schermen, en eronder verandert niets", () => {
+  // Luka, december 2026: op zijn scherm van 3000px+ waren de telefoons
+  // postzegels naast de layout van 2000px. --mz schaalt de px-maten van de
+  // telefoons in stappen; onder 1800px blijft hij 1.
+  assert.match(rule(".cl"), /--mz:\s*1;/, "zonder basiswaarde 1 verandert er ook onder 1800px iets");
+  const stappen = [...css.matchAll(/@media \(min-width: (\d+)px\) \{\s*\.cl \{\s*--mz:\s*([\d.]+);/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.deepEqual(stappen, [[1800, 1.2], [2200, 1.4], [2700, 1.65], [3200, 1.85]], "de schaaltrappen zijn veranderd");
+  const groot = css.slice(css.indexOf("/* ─── big screens"));
+  for (const [naam, patroon] of [
+    ["hero-telefoon", /--hero-pw:\s*calc\(300px \* var\(--mz\)\)/],
+    ["film-telefoon", /--film-pw:\s*min\(calc\(\(100svh - var\(--nav-h\)\) \* 0\.4\),\s*calc\(320px \* var\(--mz\)\)\)/],
+    ["features-telefoon", /\.cl-feat-shot \.cl-phone \{\s*--pw:\s*calc\(230px \* var\(--mz\)\)/],
+  ]) {
+    assert.match(groot, patroon, `de ${naam} schaalt niet mee met --mz`);
+  }
+  // de film blijft op hoogte begrensd, zodat de gepinde telefoon in het scherm past
+  assert.match(groot, /100svh - var\(--nav-h\)/);
+});
+
 check("de mist vult de hele hero, in een eigen geïsoleerde laag", () => {
   assert.match(rule(".cl-hero"), /background:\s*var\(--bg\)/);
   const mist = rule(".cl-mist");
