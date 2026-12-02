@@ -6,6 +6,7 @@ import {
 } from "@/lib/intel/providerStatus";
 import { resolveFeed, type CachedFeed } from "@/lib/intel/feedCache";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/serviceRole";
+import { chokepointBox, type ChokepointLiveActivity } from "@/lib/intel/chokepointActivity";
 
 const REVALIDATE_SECONDS = 15 * 60; // Unusual Whales is expensive and slow-moving enough for 15 min cache.
 const SNAPSHOT_FRESH_MS = 15 * 60 * 1000;
@@ -169,9 +170,12 @@ export type Chokepoint = {
   radiusNm: number;
   riskLevel: "low" | "medium" | "high" | "critical";
   riskFactors: string;
+  /** Reference figure from STATIC_CHOKEPOINTS, not a live count. */
   dailyShipCount: number;
   percentageGlobalTrade: number;
   updatedAt: string;
+  /** Measured now from stored adsb.lol and USGS/EONET rows; null when the tables could not be read. */
+  liveActivity?: ChokepointLiveActivity | null;
 };
 
 export type ConflictEvent = {
@@ -770,8 +774,42 @@ async function loadIntelFromDbTables<T>(
         }
         return { ok: true, data: rows as T };
       }
-      case "chokepoints":
-        return { ok: true, data: STATIC_CHOKEPOINTS as T };
+      case "chokepoints": {
+        const now = Date.now();
+        const since24h = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+        const since7d = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
+        const checkedAt = new Date(now).toISOString();
+        const withLive = await Promise.all(
+          STATIC_CHOKEPOINTS.map(async (cp) => {
+            // Same "near" distance as vessel proximity below (2.5 × radius).
+            const box = chokepointBox(cp.latitude, cp.longitude, cp.radiusNm * 2.5);
+            const [air, nat] = await Promise.all([
+              sb
+                .from("intel_military_radar")
+                .select("hex", { count: "exact", head: true })
+                .gte("snapshot_time", since24h)
+                .gte("latitude", box.minLat)
+                .lte("latitude", box.maxLat)
+                .gte("longitude", box.minLon)
+                .lte("longitude", box.maxLon),
+              sb
+                .from("intel_conflict_events")
+                .select("event_id", { count: "exact", head: true })
+                .gte("snapshot_time", since7d)
+                .gte("latitude", box.minLat)
+                .lte("latitude", box.maxLat)
+                .gte("longitude", box.minLon)
+                .lte("longitude", box.maxLon),
+            ]);
+            const liveActivity: ChokepointLiveActivity | null =
+              air.error || nat.error || air.count == null || nat.count == null
+                ? null
+                : { militaryAircraft24h: air.count, naturalEvents7d: nat.count, checkedAt };
+            return { ...cp, liveActivity };
+          }),
+        );
+        return { ok: true, data: withLive as T };
+      }
       case "conflictEvents": {
         const { data, error } = await sb
           .from("intel_conflict_events")

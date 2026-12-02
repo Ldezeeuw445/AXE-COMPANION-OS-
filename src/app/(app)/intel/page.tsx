@@ -6,6 +6,7 @@ import { type AxeToolbarSection } from "@/components/axe/AxeContextToolbar";
 import { LiveStatusReporter } from "@/components/shell/LiveStatusReporter";
 import { listWatchlistItems } from "@/app/(app)/settings/actions";
 import { isOffExchangeVolume, loadIntelSnapshot, type IntelProviderStatus } from "@/lib/intel/intelClient";
+import { liveActivityLabel } from "@/lib/intel/chokepointActivity";
 import { IntelAiChat } from "@/components/intel/IntelAiChat";
 import { CorrelateButton } from "@/components/intel/CorrelateButton";
 import { CorrelationEngine } from "@/components/intel/CorrelationEngine";
@@ -647,11 +648,16 @@ export default async function IntelPage({ searchParams }: PageProps) {
                     {cp.riskLevel}
                   </span>
                 </div>
-                <div className="mt-1 flex items-baseline gap-3 text-[10px] text-tos-dim">
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[10px] text-tos-dim">
                   <span>{cp.region}</span>
-                  <span className="font-mono">{cp.dailyShipCount} ships/day</span>
-                  <span className="font-mono">{cp.percentageGlobalTrade}% trade</span>
+                  <span className="font-mono">~{cp.dailyShipCount} ships/day (ref.)</span>
+                  <span className="font-mono">{cp.percentageGlobalTrade}% trade (ref.)</span>
                 </div>
+                <p className="mt-1 text-[10px] text-cyan-100/80">
+                  <span className="font-semibold uppercase tracking-wide text-cyan-200/80">Live · </span>
+                  {liveActivityLabel(cp.liveActivity)}
+                  {cp.liveActivity ? <span className="text-tos-dim"> · within {Math.round(cp.radiusNm * 2.5)} nm</span> : null}
+                </p>
                 <p className="mt-1 line-clamp-2 text-[9px] leading-relaxed text-tos-muted">
                   {cp.riskFactors}
                 </p>
