@@ -26,7 +26,12 @@ Talk to Luka in **Dutch**: short, plain sentences. Write code, commits and PRs i
 3. **Mobile first.** Every visible change is measured with Playwright screenshots at 375×812 and
    1440×900: no horizontal scroll, nothing clipped, readable text. Look at the screenshots yourself.
 4. **Gates before every push.**
-   - Companion: `npm run typecheck`, `npm run lint`, `npm test`, `npx next build`.
+   - Companion: `npm run typecheck`, `npm run lint`, **`npm run verify`**, `npm test`,
+     `npx next build`. Check the exit code of **each step separately** — never
+     `npm run verify | grep …`, which reports the exit code of the grep, not of npm.
+     (`npm run verify` only started doing its job on 2 Dec: it was an `&&` chain that
+     died at step 12 of 57, so 46 checks never ran. Now 57/57, 883 checks. See
+     `docs/HANDOFF-SESSIE-2026-12-02.md`.)
    - Trading OS: `npm run typecheck`, `npm test`, `npm run build`.
 5. **Shipping.**
    - Make small PRs into `main` and squash-merge them.
