@@ -22,6 +22,8 @@
   /* grows with the window: tiny content on a 3000px screen was the complaint */
   --maxw: clamp(1320px, 80vw, 2000px);
   --nav-h: 60px;
+  /* mock-up scale on big screens: 1 below 1800px, then steps up with the window */
+  --mz: 1;
 
   position: relative;
   min-height: 100dvh;
@@ -1797,7 +1799,7 @@
     font-size: min(7.4vw, 236px);
   }
   .cl-hero {
-    --hero-pw: clamp(320px, 17.5vw, 560px);
+    --hero-pw: calc(300px * var(--mz));
   }
   .cl-lede,
   .cl-beat-body {
@@ -1813,12 +1815,45 @@
     width: min(620px, 30vw);
   }
   .cl-film-rig {
-    --film-pw: min(calc((100svh - var(--nav-h)) * 0.4), 440px);
+    --film-pw: min(calc((100svh - var(--nav-h)) * 0.4), calc(320px * var(--mz)));
   }
   .cl-final h2 {
     font-size: min(6.6vw, 190px);
   }
   .cl-feat-shot .cl-phone {
-    --pw: 260px;
+    --pw: calc(230px * var(--mz));
+  }
+  .cl-feat-shot figcaption {
+    max-width: calc(34ch * var(--mz));
+  }
+  .cl-beat-shot .cl-phone {
+    --pw: min(calc(260px * var(--mz)), 64vw);
+  }
+}
+
+/*
+  The mock-up scale steps (Luka's screen is over 3000px wide; at a fixed size
+  every phone looked tiny next to the 2000px layout). The phones are sized in
+  px through --pw, so multiplying that keeps their layout box honest: nothing
+  overlaps, and the film's pinned scroll still measures real pixels.
+*/
+@media (min-width: 1800px) {
+  .cl {
+    --mz: 1.2;
+  }
+}
+@media (min-width: 2200px) {
+  .cl {
+    --mz: 1.4;
+  }
+}
+@media (min-width: 2700px) {
+  .cl {
+    --mz: 1.65;
+  }
+}
+@media (min-width: 3200px) {
+  .cl {
+    --mz: 1.85;
   }
 }
