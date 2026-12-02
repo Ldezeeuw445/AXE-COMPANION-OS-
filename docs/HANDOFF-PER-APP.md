@@ -126,10 +126,22 @@ moet nakijken. Zo nee, dan wacht het op iemand met een draaiende app.
 
 ## 1.6 Openstaand dat alleen jij kunt
 
-Uit `docs/BOUWLIJST-COMPANION-LAUNCH.md`, **10 punten** (2 dec: L1.6 is
-besloten — laten staan, met de meting erbij in de bouwlijst — en L7.6 staat
-weer op `[~]`, want dat vinkje leunde op werk in trading-os-app en niet op
-iets wat hier bewezen is):
+Uit `docs/BOUWLIJST-COMPANION-LAUNCH.md`, **9 punten**. Wat er op 2 dec af
+ging: **L1.6** is besloten (anonieme accounts blijven staan, met de meting
+erbij), **L13.1** is gedaan (de Cloudflare-connector staat er en is gebruikt —
+de volledige tunnel- en DNS-kaart staat nu in L18.5), en **L19.8** blijkt
+grotendeels al gebouwd. Wat eroverheen ging: **L7.6** staat weer op `[~]`,
+want dat vinkje leunde op werk in trading-os-app en niet op iets wat hier
+bewezen is.
+
+Twee punten zijn kleiner geworden dan ze stonden:
+
+- **L15.3** vraagt geen DNS-werk meer. De vijf namen onder
+  `axeheadquarters.com` bestaan al; ze geven 530 omdat tunnel `hq-os` sinds
+  10 juni uit staat. Zet die aan en L15.3 is rond.
+- **L18.5** is van een vraag een lijst geworden: drie tunnels hebben
+  aantoonbaar niets dat erheen wijst en liggen er maanden uit. Daar is één
+  "ja" voor nodig, geen onderzoek.
 
 | Punt | Wat |
 |---|---|
@@ -138,7 +150,6 @@ iets wat hier bewezen is):
 | L2.2 | Wie mag `founder` houden |
 | L7.5c | `ALPHAVANTAGE_API_KEY` op de host |
 | L8.9 | De bron van Trading OS |
-| L13.1 | Cloudflare API MCP |
 | L15.3 | Hostnames voor Trading OS en AXE Core |
 | L18.4 | `OLLAMA_BASIC_AUTH` |
 | L18.5 | Tunnelopruiming |

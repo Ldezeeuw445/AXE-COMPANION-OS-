@@ -843,12 +843,18 @@ endpoints inclusief DNS en Zero Trust, via `search()` en `execute()`. Verbindt
 Luka die als connector, dan kan ik de records hierboven zelf zetten en de
 tunnel-route zelf aanmaken.
 
-- [ ] **L13.1** Cloudflare API MCP (`https://mcp.cloudflare.com/mcp`) als
-  connector toevoegen — dan doe ik de rest *(nog steeds jouw Claude/Cursor-connector;
-  op de Mac Mini staat wél een werkende `CLOUDFLARE_API_TOKEN`)*
+- [x] **L13.1 — gedaan 2026-12-02.** De Cloudflare-connector staat er, en ik
+  heb hem gebruikt: hieronder staat de volledige kaart van tunnels, DNS en wat
+  er echt uitstaat. Niets aangeraakt — tunnels en DNS weggooien is onomkeerbaar
+  en een paar van die namen wil je juist houden (zie L15.3).
 - [x] **L13.2 — gemeten 2026-11-04.** `node` luistert op `127.0.0.1:8080`, HTTP 200.
-- [x] **L13.3 — gemeten 2026-11-04.** `tradingosapp.com` en `www` → HTTP 200 via
-  tunnel `MacMini-Ollama-SSDExtern`.
+- [x] **L13.3 — gemeten 2026-11-04, bijgewerkt 2026-12-02.** `tradingosapp.com`
+  en `www` geven HTTP 200, maar **niet meer via die tunnel**: beide staan nu op
+  een `AAAA 100::` achter de proxy, en dat is het adres dat Cloudflare gebruikt
+  als een Worker de hostname bedient. `chart.axecompanion.com` net zo. De
+  tunnel `MacMini-Ollama-SSDExtern` staat op dit moment `down` met 0
+  verbindingen, en tradingosapp.com is toch bereikbaar — dus de oude regel hier
+  klopte niet meer en zou je op het verkeerde spoor zetten bij een storing.
 - [x] **L13.4 — al op main.** `src/lib/ecosystem/apps.ts` heeft
   `availability: "beta"` voor Trading OS.
 
@@ -1012,8 +1018,16 @@ endpoint actief en ik wil dat niet stilletjes breken.
   modellen). `OLLAMA_MODEL` mag je leeg laten — dan kiest hij zelf
   `llama3.1:8b`, wat op beide staat. Zet hem **niet** op `qwen3:4b`: dat is
   een denkmodel en antwoordt rommelig
-- [ ] **L15.3** Trading OS en AXE Core naar dezelfde twee hostnames laten
-  wijzen, dan heeft elke app hetzelfde vangnet
+- [~] **L15.3** Trading OS en AXE Core naar dezelfde twee hostnames laten
+  wijzen, dan heeft elke app hetzelfde vangnet.
+
+  **2 dec gemeten: de helft staat er al.** In `axeheadquarters.com` bestaan
+  `api`, `ai`, `axehq`, `monitor` en `trade` als CNAME naar tunnel `hq-os`
+  (`2625bc4a-…`). Dat is precies de set die AXE Core's backend wil. Ze geven
+  alleen alle vijf **HTTP 530**, want die tunnel ligt eruit sinds 10 juni (zie
+  L18.5). Er is dus geen DNS-werk meer nodig: wat ontbreekt is `cloudflared`
+  dat weer draait op de machine waar AXE Core's backend staat. Zet je `hq-os`
+  aan, dan zijn L15.3 en de helft van L18.5 in één handeling klaar.
 
 ---
 
@@ -1227,21 +1241,39 @@ alles op het token. Zeg het, dan haal ik die policy weg — één call.
   endpoints heeft. Nu is `ollama.axecompanion.com` een 401 en draait alles op
   de Mac Mini; slaapt die, dan valt AXE terug op OpenAI (betaald). Dat is
   zichtbaar in `chat-health` → `ollama_endpoint_status`
-- [ ] **L18.5 Tunnelopruiming, voor jou om te bevestigen.** Er staan vijf
-  tunnels:
-  - `MacMini-Ollama-SSDExtern` — **healthy**, serveert beide ollama-hostnames
-    plus tradingosapp.com. Dit is de werkende
-  - `ollama-axe` — **healthy, 4 verbindingen, en ontvangt niets**: zijn ingress
-    claimt dezelfde twee ollama-hostnames, maar het DNS van allebei wijst
-    ergens anders heen. Ik kan vanaf hier niet zien op welke machine hij draait,
-    dus ik raak hem niet aan. Draait hij op de IONOS-bak, dan is dit de nette
-    route om `ollama.axecompanion.com` óók achter Access te krijgen: DNS naar
-    `c9ec8547-352e-4c8c-9b7a-aa23d1619647.cfargotunnel.com`, oranje wolk, en de
-    poort hoeft nergens meer open
-  - `hq-os` — **down**. Dit is AXE Core (`localhost:8888`). Hij staat dus uit
-  - `ollama-axecompanion` — **down**, ingress wijst naar een hostname die een
-    A-record is. Dood gewicht
-  - `tunnel to the world` — **down**, geen configuratie
+- [~] **L18.5 Tunnelopruiming — opnieuw gemeten 2026-12-02 via de
+  Cloudflare-API.** De vorige meting klopt niet meer, en op twee punten zou ze
+  je bij een storing de verkeerde kant op sturen. De stand nu, met wat er
+  volgens DNS naar elke tunnel wijst:
+
+  | Tunnel | Status | Wat wijst erheen | Wat dat betekent |
+  |---|---|---|---|
+  | `mt5-bridge` | **healthy**, 4 verbindingen | `mt5-bridge.axecompanion.com` | de enige die echt leeft. Niet aanraken |
+  | `MacMini-Ollama-SSDExtern` | **down**, 0 verbindingen | `ollama.tradingosapp.com` + zijn eigen record | serveert tradingosapp.com dus NIET meer (zie L13.3); die staat op een Worker |
+  | `hq-os` | **down sinds 10 juni** | **vijf** namen: `api` · `ai` · `axehq` · `monitor` · `trade`.axeheadquarters.com | alle vijf geven nu **HTTP 530** — tunnel niet gevonden. Dood sinds juni |
+  | `ollama-axe` | **down**, 0 verbindingen | niets | de vorige meting zei "healthy, 4 verbindingen"; dat is niet meer zo |
+  | `ollama-axecompanion` | **down sinds 24 juni** | niets | dood gewicht |
+  | `tunnel to the world` | **down sinds 5 mei** | niets | dood gewicht |
+
+  Gemeten, niet aangenomen: `tradingosapp.com` en `www` geven 200,
+  `ollama.axecompanion.com` geeft 401 (beveiligd, en hij loopt via een
+  A-record op 217.160.135.111, niet via een tunnel), `ollama.tradingosapp.com`
+  geeft 403 (Access ervoor), en die vijf axeheadquarters-namen geven 530. In
+  geen van beide repo's staat code die naar die vijf namen wijst, dus er gaat
+  nu niets stuk door — ze doen alleen niets.
+
+  **Ik heb niets weggegooid, en dat is met opzet.** Drie tunnels
+  (`ollama-axe`, `ollama-axecompanion`, `tunnel to the world`) hebben
+  aantoonbaar niets dat erheen wijst en liggen er maanden uit; die weggooien
+  verandert niets. Maar `hq-os` is een ander verhaal: die vijf namen zijn
+  precies wat AXE Core's eigen backend nodig heeft (`api.axeheadquarters.com`),
+  en dat is L15.3 op jouw lijst. Het DNS staat er dus al klaar — wat ontbreekt
+  is een tunnel die draait op een machine. Die records weggooien zou werk
+  weggooien dat je nog wilt.
+
+  Wat van jou nodig is: één "ja" op het weggooien van die drie dode tunnels,
+  en de keuze of `hq-os` weer aangezet wordt (dan is L15.3 in één keer rond)
+  of dat die vijf records ook weg mogen.
 
 
 ---
@@ -1302,8 +1334,20 @@ hoeveel hij bereid was te verliezen aan een machine.
 
 ### Nog open
 
-- [ ] **L19.8** `alert_auto_trade_enabled` en het autonomieniveau zijn nog twee
+- [~] **L19.8** `alert_auto_trade_enabled` en het autonomieniveau zijn nog twee
   aparte schakelaars. De guard weigert nu correct op beide, maar je kunt
   auto-trade aan hebben staan terwijl het niveau 2 is — dan krijg je bij elke
   trigger een nette weigering in de feed in plaats van een order. Dat is veilig
-  maar niet elegant; het samenvoegen is een UI-beslissing van jou
+  maar niet elegant; het samenvoegen is een UI-beslissing van jou.
+
+  **2 dec nagekeken: het vervelende deel is al weg.** `alertAutoTrade.ts`
+  vraagt de vier poorten op één plek, in de volgorde die een trader nodig
+  heeft, en geeft terug wélke schakelaar in de weg staat — met één zin en een
+  link naar het scherm waar hij zit. `alertAutoTradeService` zet die zin in de
+  feed (behalve bij `alert_off`, want die stond met opzet uit). Je komt dus
+  niet meer trigger-voor-trigger te weten wat er mis is: de eerste weigering
+  zegt het al, en waar je het aanzet.
+
+  Wat er nog ligt is alleen het samenvoegen van twee schakelaars tot één
+  bediening, en dat is een ontwerpkeuze over jouw scherm — niet iets wat ik
+  voor je moet beslissen, en het blokkeert niets.

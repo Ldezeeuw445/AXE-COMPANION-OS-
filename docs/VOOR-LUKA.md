@@ -336,6 +336,62 @@ werk plus echt uitproberen of verbinden met een wallet nog werkt, en dat
 laatste kan ik niet: daar hoort een portemonnee bij. Zeg het als je het wil,
 dan doe ik de code en kijk jij of het verbindt.
 
+## 4b. Supabase' beveiligingslijst: nagemeten, en er zit geen gat in
+
+2 december. De security-advisor van Supabase geeft zeven meldingen, en samen
+staan ze voor **323 gevallen**. Dat ziet er alarmerend uit en het blijft aan je
+trekken elke keer dat je dat dashboard opent. Ik heb ze alle zeven nagelopen
+met echte metingen in plaats van ze te lezen. Kort: **geen van de zeven is een
+gat.** Hier staat waarom, zodat je niet nóg een keer hoeft te schrikken.
+
+**"RLS aan, maar geen policy" — 25 tabellen, plus 108 en 174 keer "blootgesteld
+aan anon/authenticated".** Dat zijn dezelfde tabellen, drie keer geteld. RLS
+aanzetten zonder policy betekent in Postgres niet "open", het betekent
+**alles weigeren**. Gemeten met de echte publieke sleutel, van buiten:
+
+| Tabel | Rijen erin | Wat anon krijgt |
+|---|---|---|
+| `axe_memory_archive_20261021` | 64.100 | 0 |
+| `core_key_usage` | 89 | 0 |
+| `axe_client_errors` | 18 | 0 |
+| `agents` | 14 | 0 |
+| `intel_sync_log` | 14 | 0 |
+| `axe_founder_grants` | 1 | 0 |
+
+Dat is de test die het verschil maakt: een lege tabel die niets teruggeeft
+bewijst niets, een tabel met 64.100 rijen die niets teruggeeft wel. De
+GraphQL-melding zegt alleen dat die namen in het schema staan — opvragen levert
+niets op. (Schrijven heb ik met opzet niet getest: dat zou in je echte database
+zijn. RLS zonder policy weigert ook `insert`, en de leeskant bewijst dat de
+weigering werkt.)
+
+**"Een SECURITY DEFINER-functie die anon mag aanroepen" —
+`axe_entitlements_anonymous_free`.** Dit is de enige melding die echt scherp
+klinkt, en het is de omgekeerde wereld. Het is een **trigger**-functie, en die
+kun je niet via de API aanroepen; ik heb het geprobeerd met de publieke
+sleutel en kreeg `PGRST202 — no matches found in the schema cache`. En wat hij
+doet is rechten *afpakken*: staat er een anonieme gebruiker in de rij, dan zet
+hij `plan` terug op `free`, haalt de founder-badge weg en wist `pro_until`. Het
+is een slot, geen deur.
+
+**"Mutable search_path" — vijf functies.** Dat is een echte
+escalatie-route, maar alleen bij `SECURITY DEFINER`. Alle vijf zijn
+`SECURITY INVOKER` (ze draaien met de rechten van wie ze aanroept), dus er is
+niets om naartoe te escaleren. `axe_ops.fingerprint` mag zelfs door niemand
+aangeroepen worden.
+
+**"Extension in public" — `vector`.** Cosmetisch.
+
+**"Negen SECURITY DEFINER-functies die `authenticated` mag aanroepen."** Dat
+zijn jouw eigen RPC's: chat-quota, founder-plekken, de geheugenpassages. Die
+horen zo te zijn — dat is hoe de app ze gebruikt.
+
+**Wat er wél open staat, en alleen jij kunt:** leaked-password-protection staat
+uit. Dat is één schakelaar in Supabase → Authentication → Policies, en ik kan
+hem niet omzetten: die instelling zit niet in de connector die ik hier heb.
+
+---
+
 ## 5. ~~Eén migratie toepassen~~ — gedaan, maar lees dit even
 
 De tabel `paper_positions` staat er, met RLS aan, vier policies en niets open
