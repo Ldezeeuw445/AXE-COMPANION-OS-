@@ -4,59 +4,62 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { LANDING_APP_CAPTURES, LANDING_CAPTURE_NOTE, LANDING_HERO } from "@/lib/marketing/landingCopy";
+import { createFogReveal } from "./fogReveal";
+
+const MOTES_DESKTOP = 80;
+const MOTES_PHONE = 30;
+/** Mote colours: the wordmark's green and cyan. */
+const MOTE_GREEN = "#65d96e";
+const MOTE_CYAN = "#3fd6e6";
+const MOTE_BRIGHT = "#dcfff3";
+
+/** The captures are portrait phone screenshots, 1206x2622. */
+const CAPTURE_ASPECT = 2622 / 1206;
+/** A wall tile is this share of the hero's width: ~13% on desktop, ~42% on phones. */
+const TILE_DESKTOP = 0.13;
+const TILE_PHONE = 0.42;
+
+type Mote = { x: number; y: number; r: number; s: number; ph: number; a: number; green: boolean };
+
+/** What the fog hides: real captures of the app, and only those. */
+const WALL_SOURCES = Object.values(LANDING_APP_CAPTURES).map((capture) => capture.src);
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((done) => {
+    const img = new window.Image();
+    img.decoding = "async";
+    img.onload = () => done(img);
+    img.onerror = () => done(null);
+    img.src = src;
+  });
+}
 
 /**
- * The fog clip (own render, 16:9, pure black outside the fog). Its bright line,
- * where the fog meets the surface, sits at 88% of the clip's height, centred.
- */
-const FOG_LINE_Y = 0.88;
-const FOG_ASPECT = 9 / 16;
-/** The clip is at least this much wider than the hero, and than the phone's stage. */
-const FOG_MIN_BOX = 1.08;
-const FOG_MIN_STAGE = 1.3;
-/** The render stops a hair above its line; tuck that under the phone's edge. */
-const FOG_TUCK_PX = 3;
-/** The sharp bright edge only shows in a pool this many phone-widths wide; elsewhere the fog fades out by 80%. */
-const FOG_POOL_WIDTH = 1.6;
-const MOTES_DESKTOP = 70;
-const MOTES_PHONE = 28;
-
-type Mote = { x: number; y: number; r: number; s: number; ph: number; a: number };
-
-/**
- * The hero: huly.io's background, our own render. Blue-violet fog drifts above
- * a phone that shows a real screen of the app, with a fine grid through the
- * fog and specks of light drifting up. Nothing here reacts to the pointer.
+ * The hero: AXE Companion's own fog, filling the whole hero.
  *
- * The clip is black outside the fog, so its wrapper blends with `lighten`
- * over a hero that paints its own dark background: the black drops out and
- * only the fog is left. The grid is multiplied into that layer only (the
- * wrapper isolates), so it shows in the fog and nowhere else. The fog's bright
- * line sits on the phone's top edge, where `.cl-beam-hit` draws the lit seam.
+ * One neutral grey fog render, tinted here in the wordmark's run (green into
+ * teal into cyan into blue) with a multiply layer, a phone-screen dot matrix
+ * through it, and green and cyan motes drifting up. Moving over it parts the
+ * fog (fogReveal.js, the only place pointer input is read) and shows a wall of
+ * real phone captures of the app underneath; on touch screens a slow wandering
+ * point does it by itself.
  *
  * Video and motes pause when the hero is off-screen or the tab is hidden.
- * With prefers-reduced-motion the video never plays (poster frame) and the
- * motes are drawn once, standing still.
+ * With prefers-reduced-motion the video never plays (poster frame), the motes
+ * are drawn once, and there is no reveal.
  */
 export function LandingHero() {
   const heroRef = useRef<HTMLElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const motesRef = useRef<HTMLCanvasElement>(null);
-  const stageRef = useRef<HTMLElement>(null);
-  const phoneRef = useRef<HTMLDivElement>(null);
-  const copyRef = useRef<HTMLDivElement>(null);
+  const revealRef = useRef<HTMLCanvasElement>(null);
   const chart = LANDING_APP_CAPTURES.chart;
 
   useEffect(() => {
     const hero = heroRef.current;
-    const box = boxRef.current;
     const video = videoRef.current;
     const canvas = motesRef.current;
-    const stage = stageRef.current;
-    const phone = phoneRef.current;
-    const copy = copyRef.current;
-    if (!hero || !box || !video || !canvas || !stage || !phone || !copy) return;
+    if (!hero || !video || !canvas) return;
     const ctx = canvas.getContext("2d");
 
     const motes: Mote[] = Array.from(
@@ -65,41 +68,18 @@ export function LandingHero() {
         x: Math.random(),
         y: Math.random(),
         r: 0.5 + Math.random() * 1.3,
-        s: 0.006 + Math.random() * 0.016,
+        s: 0.005 + Math.random() * 0.014,
         ph: Math.random() * 6.283,
-        a: 0.25 + Math.random() * 0.6,
+        a: 0.2 + Math.random() * 0.6,
+        green: Math.random() < 0.5,
       }),
     );
-    /** Where the phone sits across the hero, 0–1: the motes are brightest there. */
-    let focusX = 0.5;
 
-    const place = () => {
-      const boxRect = box.getBoundingClientRect();
-      const stageRect = stage.getBoundingClientRect();
-      const phoneRect = phone.getBoundingClientRect();
-      const width = Math.max(boxRect.width * FOG_MIN_BOX, stageRect.width * FOG_MIN_STAGE);
-      const height = width * FOG_ASPECT;
-      const centre = phoneRect.left - boxRect.left + phoneRect.width / 2;
-      const line = phoneRect.top - boxRect.top;
-      video.style.width = `${width.toFixed(0)}px`;
-      video.style.left = `${(centre - width / 2).toFixed(0)}px`;
-      video.style.top = `${(line - height * FOG_LINE_Y + FOG_TUCK_PX).toFixed(0)}px`;
-      focusX = centre / Math.max(1, boxRect.width);
-      // The pool of light: an ellipse ~1.6x the phone's width on its top edge.
-      video.style.setProperty("--fog-rx", `${(phoneRect.width * FOG_POOL_WIDTH * 0.5).toFixed(0)}px`);
-      video.style.setProperty("--fog-ry", `${(phoneRect.width * 0.55).toFixed(0)}px`);
-
-      // The motes hang in the fog, above the phone's top edge.
+    const size = () => {
+      const r = hero.getBoundingClientRect();
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.round(boxRect.width * dpr);
-      canvas.height = Math.round(Math.max(1, line) * dpr);
-      canvas.style.height = `${Math.max(1, line).toFixed(0)}px`;
-
-      // Stacked layout (phone under the copy): the fog must not wash over the
-      // text, so it only shows below the copy, fading in.
-      const copyBottom = copy.getBoundingClientRect().bottom - boxRect.top;
-      const stacked = line > copyBottom;
-      box.style.setProperty("--beam-from", stacked ? `${copyBottom.toFixed(0)}px` : "-1px");
+      canvas.width = Math.round(r.width * dpr);
+      canvas.height = Math.round(r.height * dpr);
     };
 
     const draw = (t: number) => {
@@ -109,29 +89,24 @@ export function LandingHero() {
       const dpr = W / Math.max(1, canvas.clientWidth);
       ctx.clearRect(0, 0, W, H);
       for (const m of motes) {
-        const x = (m.x + Math.sin(t * 0.0003 + m.ph) * 0.006) * W;
-        const y = m.y * H;
-        // brighter low down (near the phone) and across from the phone
-        const lit = (0.35 + 0.65 * m.y) * (0.6 + 0.4 * Math.exp(-(((m.x - focusX) / 0.35) ** 2)));
-        const twinkle = 0.6 + 0.4 * Math.sin(t * 0.002 + m.ph * 3);
-        ctx.globalAlpha = m.a * lit * twinkle;
-        ctx.fillStyle = m.r > 1.3 ? "#dfe6ff" : "#9fb2ff";
+        ctx.globalAlpha = m.a * (0.55 + 0.45 * Math.sin(t * 0.002 + m.ph * 3));
+        ctx.fillStyle = m.r > 1.3 ? MOTE_BRIGHT : m.green ? MOTE_GREEN : MOTE_CYAN;
         ctx.beginPath();
-        ctx.arc(x, y, m.r * dpr, 0, 6.283);
+        ctx.arc((m.x + Math.sin(t * 0.0003 + m.ph) * 0.006) * W, m.y * H, m.r * dpr, 0, 6.283);
         ctx.fill();
       }
     };
 
-    place();
+    size();
     const resize = new ResizeObserver(() => {
-      place();
+      size();
       draw(performance.now());
     });
     resize.observe(hero);
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
-      // Still fog (the poster), still specks.
+      // Still fog (the poster), still motes, no reveal.
       video.removeAttribute("autoplay");
       video.pause();
       video.load();
@@ -188,9 +163,60 @@ export function LandingHero() {
     };
   }, []);
 
+  // The reveal: a wall of real phone captures under the fog. Created and
+  // destroyed with the component, so StrictMode's double mount leaves one.
+  useEffect(() => {
+    const hero = heroRef.current;
+    const canvas = revealRef.current;
+    if (!hero || !canvas) return;
+    let wall: HTMLImageElement[] | null = null;
+
+    const buildScene = async (w: number, h: number, dpr: number) => {
+      wall = wall ?? (await Promise.all(WALL_SOURCES.map(loadImage))).filter((img): img is HTMLImageElement => !!img);
+      const scene = document.createElement("canvas");
+      scene.width = Math.round(w * dpr);
+      scene.height = Math.round(h * dpr);
+      const x = scene.getContext("2d");
+      if (!x || !wall.length) return scene;
+      x.scale(dpr, dpr);
+      x.fillStyle = "#040506";
+      x.fillRect(0, 0, w, h);
+
+      // staggered columns of phone-screen tiles, edge to edge
+      const phone = w < 768;
+      const tw = w * (phone ? TILE_PHONE : TILE_DESKTOP);
+      const th = tw * CAPTURE_ASPECT;
+      const gap = phone ? 12 : Math.max(16, w * 0.012);
+      const radius = tw * 0.09;
+      let i = 0;
+      for (let col = 0, cx = -tw * 0.35; cx < w; col += 1, cx += tw + gap) {
+        const offset = col % 2 ? -th * 0.45 : -th * 0.08;
+        for (let cy = offset; cy < h; cy += th + gap) {
+          const img = wall[(i += 3) % wall.length];
+          x.save();
+          x.globalAlpha = 0.92;
+          x.beginPath();
+          x.roundRect(cx, cy, tw, th, radius);
+          x.clip();
+          x.drawImage(img, cx, cy, tw, th);
+          x.restore();
+          x.strokeStyle = "rgba(37, 193, 170, 0.45)";
+          x.lineWidth = 1;
+          x.beginPath();
+          x.roundRect(cx + 0.5, cy + 0.5, tw - 1, th - 1, radius);
+          x.stroke();
+        }
+      }
+      return scene;
+    };
+
+    const reveal = createFogReveal(canvas, hero, buildScene);
+    return () => reveal?.destroy();
+  }, []);
+
   return (
     <section ref={heroRef} id="top" className="cl-hero" aria-labelledby="hero-title">
-      <div ref={boxRef} className="cl-beam" aria-hidden="true">
+      <div className="cl-mist" aria-hidden="true">
         <video
           ref={videoRef}
           muted
@@ -198,15 +224,17 @@ export function LandingHero() {
           loop
           autoPlay
           preload="auto"
-          poster="/landing/fog/fog-poster.jpg"
+          poster="/landing/mist/mist-poster.jpg"
           disablePictureInPicture
         >
-          <source src="/landing/fog/fog-av1.mp4" type='video/mp4; codecs="av01.0.08M.08"' />
-          <source src="/landing/fog/fog-h264.mp4" type="video/mp4" />
+          <source src="/landing/mist/mist-av1.mp4" type='video/mp4; codecs="av01.0.08M.08"' />
+          <source src="/landing/mist/mist-h264.mp4" type="video/mp4" />
         </video>
-        <div className="cl-fog-grid" />
-        <canvas ref={motesRef} className="cl-fog-motes" />
+        <div className="cl-mist-tint" />
+        <div className="cl-mist-dots" />
+        <canvas ref={motesRef} className="cl-mist-motes" />
       </div>
+      <canvas ref={revealRef} className="cl-mist-reveal" aria-hidden="true" />
 
       <div className="cl-wrap cl-hero-grid">
         <h1 id="hero-title" className="cl-hero-title">
@@ -224,7 +252,7 @@ export function LandingHero() {
           </span>
         </h1>
 
-        <div ref={copyRef} className="cl-hero-copy cl-rise" style={{ "--i": 2 } as CSSProperties}>
+        <div className="cl-hero-copy cl-rise" style={{ "--i": 2 } as CSSProperties}>
           <p className="cl-lede">{LANDING_HERO.body}</p>
           <div className="cl-hero-ctas">
             <Link href="/signup" className="cl-btn cl-btn-primary">
@@ -243,8 +271,8 @@ export function LandingHero() {
           <p className="cl-hero-note">{LANDING_CAPTURE_NOTE}</p>
         </div>
 
-        <figure ref={stageRef} className="cl-hero-stage">
-          <div ref={phoneRef} className="cl-phone cl-hero-phone">
+        <figure className="cl-hero-stage">
+          <div className="cl-phone cl-hero-phone">
             <span className="cl-phone-edge" aria-hidden="true" />
             <span className="cl-beam-hit" aria-hidden="true" />
             <div className="cl-phone-screen">

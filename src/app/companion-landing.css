@@ -286,7 +286,7 @@
   object-position: top;
 }
 
-/* border light: a gradient ring, brightest where the beam lands (top centre) */
+/* border light: a gradient ring, brightest on the top edge, in the wordmark's green-teal run */
 .cl-phone-edge {
   position: absolute;
   inset: -1px;
@@ -296,9 +296,10 @@
   pointer-events: none;
   background: radial-gradient(
     120% 55% at 50% 0%,
-    #fff 0%,
-    rgba(150, 175, 255, 0.55) 30%,
-    rgba(110, 130, 255, 0.16) 60%,
+    #eafff6 0%,
+    rgba(101, 217, 110, 0.6) 22%,
+    rgba(37, 193, 170, 0.4) 42%,
+    rgba(38, 162, 189, 0.16) 65%,
     rgba(255, 255, 255, 0.05) 100%
   );
   -webkit-mask:
@@ -310,7 +311,7 @@
     linear-gradient(#fff 0 0);
 }
 
-/* where the cone lands: a lit 1px seam on the top edge, and its glow */
+/* a lit 1px seam on the phone's top edge, and its glow */
 .cl-beam-hit {
   position: absolute;
   left: 9%;
@@ -322,9 +323,9 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(150, 175, 255, 0.6) 22%,
-    #fff 50%,
-    rgba(150, 175, 255, 0.6) 78%,
+    rgba(101, 217, 110, 0.6) 22%,
+    #eafff6 50%,
+    rgba(38, 162, 189, 0.6) 78%,
     transparent
   );
 }
@@ -337,7 +338,7 @@
   top: -24px;
   height: 48px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(150, 175, 255, 0.36), rgba(110, 130, 255, 0.1) 62%, transparent);
+  background: radial-gradient(closest-side, rgba(51, 204, 154, 0.34), rgba(38, 162, 189, 0.1) 62%, transparent);
   filter: blur(6px);
 }
 
@@ -345,78 +346,87 @@
 .cl-hero {
   position: relative;
   overflow: hidden;
-  /* the hero paints its own dark so `lighten` has a backdrop to drop the clip's black into */
   background: var(--bg);
   padding-top: clamp(32px, 5vw, 72px);
 }
 
-.cl-beam {
+/*
+  The mist: one neutral grey fog render filling the whole hero, tinted here in
+  the AXE Companion wordmark's run (lime-green into teal into cyan into blue).
+  A phone-screen dot matrix runs through it instead of huly's square grid, and
+  green and cyan motes drift up. Moving over it parts the fog (fogReveal.js)
+  and shows a wall of real phone captures of the app underneath.
+*/
+.cl-mist {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  mix-blend-mode: lighten;
-  /* the grid multiplies into the fog only, never into the page behind it */
   isolation: isolate;
-  /* --beam-from is set by the hero: where the copy ends when the phone sits under it */
-  -webkit-mask: linear-gradient(to bottom, transparent var(--beam-from, -1px), #000 calc(var(--beam-from, -1px) + 90px));
-  mask: linear-gradient(to bottom, transparent var(--beam-from, -1px), #000 calc(var(--beam-from, -1px) + 90px));
 }
 
-.cl-beam video {
+.cl-mist video {
   position: absolute;
-  left: 0;
-  top: -300px;
-  width: 1800px;
-  max-width: none;
-  height: auto;
-  aspect-ratio: 16 / 9;
+  inset: 0;
   display: block;
-  /*
-    Mask, top layer first:
-    sides and top fade out (intersect) over the union of
-      (a) a vertical fade that is fully gone by 80% of the clip, well above the
-          88% line, so the fog never ends in a line across the page, and
-      (b) an ellipse centred on the phone's top edge (50% across, because the
-          clip is centred on the phone; 88% down), ~1.6x the phone wide, set
-          from the hero's JS as --fog-rx / --fog-ry. Only there does the fog
-          reach its sharp bright edge: the light pools on the phone.
-  */
-  --fog-rx: 240px;
-  --fog-ry: 150px;
-  -webkit-mask:
-    linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent),
-    linear-gradient(to bottom, transparent, #000 30%),
-    radial-gradient(var(--fog-rx) var(--fog-ry) at 50% 88%, #000 30%, rgba(0, 0, 0, 0.5) 62%, transparent 100%),
-    linear-gradient(to bottom, #000 0%, #000 52%, transparent 80%);
-  -webkit-mask-composite: source-in, source-in, source-over, source-over;
-  mask:
-    linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent),
-    linear-gradient(to bottom, transparent, #000 30%),
-    radial-gradient(var(--fog-rx) var(--fog-ry) at 50% 88%, #000 30%, rgba(0, 0, 0, 0.5) 62%, transparent 100%),
-    linear-gradient(to bottom, #000 0%, #000 52%, transparent 80%);
-  mask-composite: intersect, intersect, add, add;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(1.7) contrast(1.1);
 }
 
-/* the grid huly's fog shows: dark 1px lines every 4px, multiplied into the fog */
-.cl-fog-grid {
+/* the wordmark's colours, measured from public/axe-companion-wordmark.png */
+.cl-mist-tint {
   position: absolute;
   inset: 0;
   mix-blend-mode: multiply;
-  opacity: 0.36;
-  background:
-    linear-gradient(90deg, #000 1px, transparent 1px) 0 0 / 4px 4px,
-    linear-gradient(#000 1px, transparent 1px) 0 0 / 4px 4px;
+  background: linear-gradient(120deg, #65d96e 0%, #33cc9a 28%, #25c1aa 50%, #26a2bd 72%, #3870d6 100%);
 }
 
-/* specks of light drifting up through the fog (drawn by the hero, never by the pointer) */
-.cl-fog-motes {
+/* a phone screen up close: small dark dots every 4px */
+.cl-mist-dots {
   position: absolute;
-  left: 0;
-  top: 0;
+  inset: 0;
+  mix-blend-mode: multiply;
+  opacity: 0.45;
+  background: radial-gradient(circle at 2px 2px, transparent 0.9px, #000 1.5px) 0 0 / 4px 4px;
+}
+
+.cl-mist-motes {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
+  height: 100%;
+}
+
+/* above the fog, below the copy and the phone */
+.cl-mist-reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* copy over the fog: a soft dark well behind the title and the copy keeps them readable */
+.cl-hero-title,
+.cl-hero-copy {
+  position: relative;
+}
+
+.cl-hero-title::before,
+.cl-hero-copy::before {
+  content: "";
+  position: absolute;
+  inset: -40px -8% -30px -8%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(60% 70% at 32% 50%, rgba(4, 5, 6, 0.66), transparent 78%);
 }
 
 .cl-hero-grid {
@@ -548,7 +558,7 @@
     animation-delay: calc(var(--i, 0) * 90ms + 60ms);
   }
   .cl-hero-stage,
-  .cl-beam {
+  .cl-mist {
     animation: cl-fade 1.6s ease-out 0.25s both;
   }
 
@@ -630,8 +640,9 @@
   transform: rotateY(-90deg);
 }
 
-/* the fog above the phone in the film: the hero clip's own poster frame, so
-   there is only one video on the page. Bright line (88% down) on the phone's top edge. */
+/* the mist above the phone in the film: the hero clip's own poster frame,
+   tinted the same, so there is only one video on the page. It pools on the
+   phone's top edge (88% down the frame). */
 .cl-film-beam {
   position: absolute;
   left: 50%;
@@ -641,7 +652,9 @@
   transform: translateX(-50%);
   pointer-events: none;
   mix-blend-mode: lighten;
-  background: url("/landing/fog/fog-poster.jpg") center / 100% 100% no-repeat;
+  isolation: isolate;
+  background: url("/landing/mist/mist-poster.jpg") center / 100% 100% no-repeat;
+  filter: brightness(1.7) contrast(1.1);
   /* same pool as the hero: the bright edge only right above the phone
      (ellipse 0.8 / 0.55 phone-widths of a 4.2-phone-wide clip), elsewhere gone by 80% */
   -webkit-mask:
@@ -656,6 +669,15 @@
     radial-gradient(19% 23% at 50% 88%, #000 30%, rgba(0, 0, 0, 0.5) 62%, transparent 100%),
     linear-gradient(to bottom, #000 0%, #000 52%, transparent 80%);
   mask-composite: intersect, intersect, add, add;
+}
+
+.cl-film-beam::after,
+.cl-final-light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: multiply;
+  background: linear-gradient(120deg, #65d96e 0%, #33cc9a 28%, #25c1aa 50%, #26a2bd 72%, #3870d6 100%);
 }
 
 .cl-beats {
@@ -1661,29 +1683,21 @@
   transform: translateX(-50%);
   pointer-events: none;
   mix-blend-mode: lighten;
-  background: url("/landing/fog/fog-poster.jpg") center / 100% 100% no-repeat;
-  /*
-    Mask, top layer first:
-    sides and top fade out (intersect) over the union of
-      (a) a vertical fade that is fully gone by 80% of the clip, well above the
-          88% line, so the fog never ends in a line across the page, and
-      (b) an ellipse centred on the phone's top edge (50% across, because the
-          clip is centred on the phone; 88% down), ~1.6x the phone wide, set
-          from the hero's JS as --fog-rx / --fog-ry. Only there does the fog
-          reach its sharp bright edge: the light pools on the phone.
-  */
-  --fog-rx: 240px;
-  --fog-ry: 150px;
+  isolation: isolate;
+  background: url("/landing/mist/mist-poster.jpg") center / 100% 100% no-repeat;
+  filter: brightness(1.7) contrast(1.1);
+  /* the cloud pools on the horizon in the middle and fades out everywhere
+     else well before its bottom edge, so no line runs across the page */
   -webkit-mask:
     linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent),
     linear-gradient(to bottom, transparent, #000 30%),
-    radial-gradient(var(--fog-rx) var(--fog-ry) at 50% 88%, #000 30%, rgba(0, 0, 0, 0.5) 62%, transparent 100%),
+    radial-gradient(30% 34% at 50% 88%, #000 30%, rgba(0, 0, 0, 0.5) 62%, transparent 100%),
     linear-gradient(to bottom, #000 0%, #000 52%, transparent 80%);
   -webkit-mask-composite: source-in, source-in, source-over, source-over;
   mask:
     linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent),
     linear-gradient(to bottom, transparent, #000 30%),
-    radial-gradient(var(--fog-rx) var(--fog-ry) at 50% 88%, #000 30%, rgba(0, 0, 0, 0.5) 62%, transparent 100%),
+    radial-gradient(30% 34% at 50% 88%, #000 30%, rgba(0, 0, 0, 0.5) 62%, transparent 100%),
     linear-gradient(to bottom, #000 0%, #000 52%, transparent 80%);
   mask-composite: intersect, intersect, add, add;
 }
@@ -1695,7 +1709,7 @@
   width: min(900px, 92vw);
   height: 1px;
   transform: translateX(-50%);
-  background: linear-gradient(90deg, transparent, rgba(150, 175, 255, 0.7) 30%, #fff 50%, rgba(150, 175, 255, 0.7) 70%, transparent);
+  background: linear-gradient(90deg, transparent, rgba(101, 217, 110, 0.7) 30%, #eafff6 50%, rgba(38, 162, 189, 0.7) 70%, transparent);
 }
 
 .cl-final-inner {

@@ -29,13 +29,13 @@ test.describe("companion landing", () => {
     );
   });
 
-  test("the hero fog is our own clip, AV1 first, and lands on a real capture", async ({ page }) => {
+  test("the hero mist is our own clip, AV1 first, and lands on a real capture", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const sources = page.locator("#top video source");
-    await expect(sources.nth(0)).toHaveAttribute("src", "/landing/fog/fog-av1.mp4");
-    await expect(sources.nth(1)).toHaveAttribute("src", "/landing/fog/fog-h264.mp4");
-    await expect(page.locator("#top video")).toHaveAttribute("poster", "/landing/fog/fog-poster.jpg");
+    await expect(sources.nth(0)).toHaveAttribute("src", "/landing/mist/mist-av1.mp4");
+    await expect(sources.nth(1)).toHaveAttribute("src", "/landing/mist/mist-h264.mp4");
+    await expect(page.locator("#top video")).toHaveAttribute("poster", "/landing/mist/mist-poster.jpg");
     await expect(page.locator("#top .cl-hero-phone img")).toHaveAttribute("src", /app-real%2Fchart\.png|app-real\/chart\.png/);
   });
 
