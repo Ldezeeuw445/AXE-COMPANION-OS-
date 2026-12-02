@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { tradingOsCors, userSupabaseFromRequest, withTradingOsCors } from "@/lib/auth/tradingOsBearer";
 import { closePaperPositionById } from "@/services/paperOrderService";
 import { rejectRequestedVolume } from "@/lib/trading/partialClose";
 import { getMetaApiToken } from "@/lib/mt5/metaApiEnv";
@@ -33,16 +33,24 @@ type CloseBody = {
   volume?: number | null;
 };
 
-export async function POST(request: NextRequest) {
-  const supabase = await createServerSupabaseClient();
-  if (!supabase)
-    return errJson(503, "supabase_not_configured", "Supabase is not configured.");
+/** Trading OS preflight: same app on another origin, Bearer token, no cookies. */
+export async function OPTIONS(request: NextRequest) {
+  return new Response(null, { status: 204, headers: tradingOsCors(request) });
+}
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user)
-    return errJson(401, "unauthorized", "Sign in to close positions.");
+export async function POST(request: NextRequest) {
+  return withTradingOsCors(request, await handle(request));
+}
+
+/**
+ * Guard 1 accepts the cookie session (Companion) or a Bearer access token
+ * (Trading OS desk, build list D5, Luka's yes on 1 Dec 2026). Either way the
+ * client acts as the user under RLS; every guard below is unchanged.
+ */
+async function handle(request: NextRequest): Promise<Response> {
+  const authed = await userSupabaseFromRequest(request);
+  if (!authed) return errJson(401, "unauthorized", "Sign in to close positions.");
+  const { supabase, user } = authed;
 
 
 
