@@ -9,11 +9,14 @@ import {
   IBKR_PROVIDER,
   IBKR_READ_SCOPE,
   IBKR_SNAPSHOT_SOURCE,
-  IBKR_TOKEN_VAULT_PREFIX,
   IBKR_TRADING_MODE,
   IBKR_VAULT_PROVIDER,
 } from "../constants";
 import { emptyIbkrConnectionMeta, mergeIbkrMetadata } from "../metadata";
+import {
+  runIbkrDisconnect,
+  type CloudIbkrAccountRow,
+} from "../disconnectCore";
 import { deleteIbkrTokens, loadIbkrTokens, revokeIbkrToken } from "./tokens";
 
 export const IBKR_CREDENTIAL_HINTS = {
@@ -130,69 +133,60 @@ export async function ensureIbkrAccountRow(
 export async function disconnectIbkrAccount(
   supabase: SupabaseClient,
   userId: string,
-  accountId: string,
-): Promise<{ ok: true; consentsHint: string } | { ok: false; message: string }> {
-  const { data: account, error } = await supabase
-    .from("user_broker_accounts")
-    .select("id,metadata,connection_method")
-    .eq("id", accountId)
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (error) return { ok: false, message: error.message };
-  if (!account) return { ok: false, message: "IBKR account not found." };
-  if (account.connection_method !== IBKR_CONNECTION_METHOD) {
-    return { ok: false, message: "That account is not an IBKR MCP connection." };
-  }
-
-  const { data: secretRow } = await supabase
-    .from("broker_connection_secrets")
-    .select("vault_key")
-    .eq("account_id", accountId)
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  try {
-    const tokens = await loadIbkrTokens(userId, accountId);
-    if (tokens?.access_token) await revokeIbkrToken(tokens.access_token, null);
-    if (tokens?.refresh_token) await revokeIbkrToken(tokens.refresh_token, null);
-  } catch {
-    /* still clear local vault */
-  }
-
-  await deleteIbkrTokens(userId, accountId);
-  const vaultKey = typeof secretRow?.vault_key === "string" ? secretRow.vault_key : "";
-  if (vaultKey && vaultKey.startsWith(IBKR_TOKEN_VAULT_PREFIX)) {
-    await deleteIbkrTokens(userId, accountId);
-  }
-
-  await syncWriteClient(supabase)
-    .from("broker_connection_secrets")
-    .delete()
-    .eq("account_id", accountId)
-    .eq("user_id", userId);
-
-  const prev =
-    account.metadata && typeof account.metadata === "object" && !Array.isArray(account.metadata)
-      ? (account.metadata as Record<string, unknown>)
-      : {};
-  const now = new Date().toISOString();
-  const metadata = mergeIbkrMetadata(prev, {
-    ibkr: {
-      ...emptyIbkrConnectionMeta(now),
-      lastSnapshotError: "disconnected",
+  accountId?: string | null,
+): Promise<
+  | { ok: true; accountId: string; revokedAtIbkr: boolean; consentsHint: string }
+  | { ok: false; status: number; message: string }
+> {
+  const result = await runIbkrDisconnect(
+    {
+      listAccounts: async (uid, id) => {
+        let q = supabase
+          .from("user_broker_accounts")
+          .select("id,user_id,connection_method,metadata")
+          .eq("user_id", uid);
+        if (id) q = q.eq("id", id);
+        else q = q.eq("connection_method", IBKR_CONNECTION_METHOD);
+        const { data, error } = await q;
+        if (error) throw new Error(error.message);
+        return (data ?? []) as CloudIbkrAccountRow[];
+      },
+      loadTokens: (uid, id) => loadIbkrTokens(uid, id),
+      revokeToken: (token) => revokeIbkrToken(token, null),
+      deleteStoredTokens: async (uid, id) => {
+        try {
+          await deleteIbkrTokens(uid, id);
+        } catch {
+          /* already gone */
+        }
+      },
+      deleteSecretRow: async (uid, id) => {
+        await syncWriteClient(supabase)
+          .from("broker_connection_secrets")
+          .delete()
+          .eq("account_id", id)
+          .eq("user_id", uid);
+      },
+      updateAccountDisconnected: async (uid, id, metadata) => {
+        await syncWriteClient(supabase)
+          .from("user_broker_accounts")
+          .update({
+            provider_status: "disconnected",
+            hub_status: "disconnected",
+            status: "inactive",
+            metadata,
+          })
+          .eq("id", id)
+          .eq("user_id", uid);
+      },
     },
-  });
-
-  await syncWriteClient(supabase)
-    .from("user_broker_accounts")
-    .update({
-      provider_status: "disconnected",
-      hub_status: "disconnected",
-      status: "inactive",
-      metadata,
-    })
-    .eq("id", accountId)
-    .eq("user_id", userId);
-
-  return { ok: true, consentsHint: IBKR_CONSENTS_HINT };
+    { userId, accountId },
+  );
+  if (!result.ok) return { ok: false, status: result.status, message: result.message };
+  return {
+    ok: true,
+    accountId: result.accountId,
+    revokedAtIbkr: result.revokedAtIbkr,
+    consentsHint: result.consentsHint || IBKR_CONSENTS_HINT,
+  };
 }

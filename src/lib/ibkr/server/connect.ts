@@ -57,3 +57,76 @@ export async function startIbkrOAuth(
   }
   return { ok: true, authorizeUrl: body.authorizeUrl };
 }
+
+/**
+ * Shared disconnect via ibkr-oauth?action=disconnect. Companion UI and
+ * /api/ibkr/disconnect call this so TOS and Companion use one Edge action.
+ * Falls back to the local core if the function is not deployed yet.
+ */
+export type IbkrEdgeDisconnectResult =
+  | { ok: true; accountId: string; revokedAtIbkr: boolean; consentsHint: string }
+  | { ok: false; status: number; message: string }
+  | { ok: false; fallback: true };
+
+export function isIbkrEdgeFallback(
+  result: IbkrEdgeDisconnectResult,
+): result is { ok: false; fallback: true } {
+  return "fallback" in result && result.fallback === true;
+}
+
+export async function disconnectIbkrViaEdge(
+  supabase: SupabaseClient,
+  accountId?: string | null,
+): Promise<IbkrEdgeDisconnectResult> {
+  if (!isIbkrMcpEnabled()) {
+    return { ok: false, status: 404, message: "IBKR MCP is not enabled on this deployment." };
+  }
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const accessToken = session?.access_token;
+  if (!accessToken) {
+    return { ok: false, status: 401, message: "Sign in to disconnect IBKR." };
+  }
+  const edge = ibkrEdgeFunctionUrl();
+  if (!edge) return { ok: false, fallback: true };
+
+  try {
+    const res = await fetch(`${edge}?action=disconnect`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
+      },
+      body: JSON.stringify(accountId ? { account_id: accountId } : {}),
+    });
+    const payload = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      accountId?: string;
+      revokedAtIbkr?: boolean;
+      consentsHint?: string;
+      message?: string;
+      error?: string;
+    };
+    const gatewayMiss =
+      res.status === 404 &&
+      /function/i.test(`${payload.message ?? ""} ${payload.error ?? ""} ${JSON.stringify(payload)}`);
+    if (gatewayMiss || res.status >= 500) return { ok: false, fallback: true };
+    if (!res.ok || !payload.ok) {
+      return {
+        ok: false,
+        status: res.status || 502,
+        message: payload.message || payload.error || "IBKR disconnect failed.",
+      };
+    }
+    return {
+      ok: true,
+      accountId: payload.accountId ?? accountId ?? "",
+      revokedAtIbkr: Boolean(payload.revokedAtIbkr),
+      consentsHint: payload.consentsHint || "",
+    };
+  } catch {
+    return { ok: false, fallback: true };
+  }
+}

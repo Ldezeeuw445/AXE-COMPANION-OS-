@@ -65,17 +65,19 @@ export async function exchangeIbkrRefreshToken(
   return tokens;
 }
 
-export async function revokeIbkrToken(token: string, client: IbkrRegisteredClient | null): Promise<void> {
+export async function revokeIbkrToken(token: string, client: IbkrRegisteredClient | null): Promise<boolean> {
   const params: Record<string, string> = { token };
   if (client?.client_id) params.client_id = client.client_id;
   try {
-    await fetch(IBKR_OAUTH_REVOKE, {
+    const res = await fetch(IBKR_OAUTH_REVOKE, {
       method: "POST",
       headers: authHeaders(client),
       body: formBody(params),
     });
+    return res.ok;
   } catch {
     /* best-effort; Client Portal consents are the source of truth */
+    return false;
   }
 }
 

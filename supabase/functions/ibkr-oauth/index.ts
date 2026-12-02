@@ -21,15 +21,35 @@
 //   Then redirect the browser to authorizeUrl. IBKR returns here; we redirect
 //   to return_to (allowlisted host). Default hosts include tradingosapp.com.
 //
-// Auth: start uses the signed-in user's JWT from either app. The IBKR callback
-// has no JWT (verify_jwt stays false). PKCE verifier is an axe_ops secret
-// keyed by state nonce.
+// Trading OS / Companion disconnect (same shared function):
+//   POST {SUPABASE_URL}/functions/v1/ibkr-oauth?action=disconnect
+//   Headers:
+//     Authorization: Bearer {signed-in user's Supabase JWT}
+//     apikey: {NEXT_PUBLIC_SUPABASE_ANON_KEY}
+//     Content-Type: application/json
+//   Body JSON:
+//     { "account_id": "<uuid>" }   // optional. Never send/trust user_id.
+//   200: { "ok": true, "accountId": "<uuid>", "revokedAtIbkr": true|false,
+//          "consentsHint": "To fully revoke access, open IBKR Client Portal…" }
+//   Errors:
+//     401 no/invalid JWT
+//     404 feature flag off (ENABLE_IBKR_MCP / NEXT_PUBLIC_ENABLE_IBKR_MCP) or no IBKR account
+//     409 multiple cloud_ibkr rows and no account_id
+//     422 the owned row is not connection_method=cloud_ibkr
+//     405 method is not POST
+//   user_id is taken from the verified JWT only. A failed IBKR revoke does not
+//   block local cleanup (secret store + broker_connection_secrets + status).
+//
+// Auth: start and disconnect use the signed-in user's JWT from either app.
+// The IBKR callback has no JWT (verify_jwt stays false). PKCE verifier is an
+// axe_ops secret keyed by state nonce.
 //
 // Source is in this PR; do not deploy until Luka approves.
 // Deploy later: supabase functions deploy ibkr-oauth --no-verify-jwt
 // Secrets: SUPABASE_SERVICE_ROLE_KEY (automatic), IBKR_OAUTH_STATE_SECRET,
 //          optional IBKR_OAUTH_REDIRECT_URI / IBKR_OAUTH_CLIENT_ID,
-//          optional IBKR_OAUTH_ALLOWED_RETURN_HOSTS
+//          optional IBKR_OAUTH_ALLOWED_RETURN_HOSTS,
+//          ENABLE_IBKR_MCP or NEXT_PUBLIC_ENABLE_IBKR_MCP (disconnect 404s if unset)
 // ─────────────────────────────────────────────────────────────────────
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -41,6 +61,7 @@ import {
   IBKR_OAUTH_AUTHORIZE,
   IBKR_OAUTH_CLIENT_VAULT_NAME,
   IBKR_OAUTH_REGISTER,
+  IBKR_OAUTH_REVOKE,
   IBKR_OAUTH_TOKEN,
   IBKR_DEFAULT_RETURN_HOSTS,
   IBKR_PKCE_VAULT_PREFIX,
@@ -52,17 +73,42 @@ import {
   IBKR_TRADING_MODE,
   IBKR_VAULT_PROVIDER,
 } from "../_shared/ibkrConstants.ts";
+import {
+  disconnectHttpGuard,
+  ibkrMcpFlagEnabled,
+  ibkrTokenVaultName,
+  runIbkrDisconnect,
+  type CloudIbkrAccountRow,
+} from "../_shared/ibkrDisconnect.ts";
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+function corsFor(req?: Request): Record<string, string> {
+  const extra = env("IBKR_OAUTH_ALLOWED_RETURN_HOSTS")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const allowed = new Set([...IBKR_DEFAULT_RETURN_HOSTS, ...extra]);
+  let allowOrigin = "*";
+  const origin = req?.headers.get("origin") ?? "";
+  try {
+    if (origin) {
+      const host = new URL(origin).hostname.toLowerCase();
+      if (allowed.has(host)) allowOrigin = origin;
+    }
+  } catch {
+    /* keep * */
+  }
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    Vary: "Origin",
+  };
+}
 
-function json(data: unknown, status = 200) {
+function json(data: unknown, status = 200, req?: Request) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...CORS, "Content-Type": "application/json" },
+    headers: { ...corsFor(req), "Content-Type": "application/json" },
   });
 }
 
@@ -355,13 +401,13 @@ async function upsertAccount(userId: string): Promise<string> {
 
 async function handleStart(req: Request): Promise<Response> {
   const jwt = extractBearer(req);
-  if (!jwt) return json({ ok: false, message: "Sign in to connect IBKR." }, 401);
+  if (!jwt) return json({ ok: false, message: "Sign in to connect IBKR." }, 401, req);
   const userSb = userClient(jwt);
   const {
     data: { user },
     error,
   } = await userSb.auth.getUser(jwt);
-  if (error || !user) return json({ ok: false, message: "Not signed in." }, 401);
+  if (error || !user) return json({ ok: false, message: "Not signed in." }, 401, req);
 
   const body = req.method === "POST" ? ((await req.json().catch(() => ({}))) as { return_to?: string }) : {};
   const url = new URL(req.url);
@@ -394,7 +440,7 @@ async function handleStart(req: Request): Promise<Response> {
   authorize.searchParams.set("code_challenge_method", "S256");
   authorize.searchParams.set("resource", IBKR_MCP_RESOURCE);
 
-  return json({ ok: true, authorizeUrl: authorize.toString() });
+  return json({ ok: true, authorizeUrl: authorize.toString() }, 200, req);
 }
 
 async function handleCallback(req: Request): Promise<Response> {
@@ -478,16 +524,115 @@ async function handleCallback(req: Request): Promise<Response> {
   return Response.redirect(dest.toString(), 302);
 }
 
+function ibkrMcpEnabled(): boolean {
+  return ibkrMcpFlagEnabled(
+    env("ENABLE_IBKR_MCP") || env("NEXT_PUBLIC_ENABLE_IBKR_MCP") || env("IBKR_MCP_ENABLED"),
+  );
+}
+
+async function revokeAtIbkr(token: string): Promise<boolean> {
+  try {
+    const res = await fetch(IBKR_OAUTH_REVOKE, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token }).toString(),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function handleDisconnect(req: Request): Promise<Response> {
+  const guard = disconnectHttpGuard({
+    method: req.method,
+    enabled: ibkrMcpEnabled(),
+    jwt: extractBearer(req),
+  });
+  if (!guard.ok) return json({ ok: false, message: guard.message }, guard.status, req);
+
+  const jwt = extractBearer(req);
+  const userSb = userClient(jwt);
+  const {
+    data: { user },
+    error,
+  } = await userSb.auth.getUser(jwt);
+  if (error || !user) return json({ ok: false, message: "Not signed in." }, 401, req);
+
+  const raw = req.method === "POST" ? ((await req.json().catch(() => ({}))) as Record<string, unknown>) : {};
+  const accountId = typeof raw.account_id === "string" ? raw.account_id.trim() : "";
+  // Ignore raw.user_id — user id comes only from the verified JWT.
+
+  const admin = adminClient();
+  const result = await runIbkrDisconnect(
+    {
+      listAccounts: async (uid, id) => {
+        let q = admin
+          .from("user_broker_accounts")
+          .select("id,user_id,connection_method,metadata")
+          .eq("user_id", uid);
+        if (id) q = q.eq("id", id);
+        else q = q.eq("connection_method", IBKR_CONNECTION_METHOD);
+        const { data, error: qErr } = await q;
+        if (qErr) throw new Error(qErr.message);
+        return (data ?? []) as CloudIbkrAccountRow[];
+      },
+      loadTokens: async (uid, id) => {
+        const stored = await vaultRead(ibkrTokenVaultName(uid, id)).catch(() => null);
+        if (!stored) return null;
+        try {
+          return JSON.parse(stored.decrypted) as { access_token?: string; refresh_token?: string };
+        } catch {
+          return null;
+        }
+      },
+      revokeToken: revokeAtIbkr,
+      deleteStoredTokens: async (uid, id) => {
+        await vaultDelete(ibkrTokenVaultName(uid, id)).catch(() => undefined);
+      },
+      deleteSecretRow: async (uid, id) => {
+        await admin.from("broker_connection_secrets").delete().eq("account_id", id).eq("user_id", uid);
+      },
+      updateAccountDisconnected: async (uid, id, metadata) => {
+        await admin
+          .from("user_broker_accounts")
+          .update({
+            provider_status: "disconnected",
+            hub_status: "disconnected",
+            status: "inactive",
+            metadata,
+          })
+          .eq("id", id)
+          .eq("user_id", uid);
+      },
+    },
+    { userId: user.id, accountId: accountId || null },
+  );
+
+  if (!result.ok) return json({ ok: false, message: result.message }, result.status, req);
+  return json(
+    {
+      ok: true,
+      accountId: result.accountId,
+      revokedAtIbkr: result.revokedAtIbkr,
+      consentsHint: result.consentsHint,
+    },
+    200,
+    req,
+  );
+}
+
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
   try {
     const url = new URL(req.url);
     const action = url.searchParams.get("action") || (url.searchParams.has("code") ? "callback" : "start");
+    if (action === "disconnect") return await handleDisconnect(req);
     if (action === "start") return await handleStart(req);
     if (action === "callback") return await handleCallback(req);
-    return json({ ok: false, message: "Unknown action." }, 400);
+    return json({ ok: false, message: "Unknown action." }, 400, req);
   } catch (e) {
     const message = e instanceof Error ? e.message : "IBKR OAuth failed.";
-    return json({ ok: false, message }, 500);
+    return json({ ok: false, message }, 500, req);
   }
 });
