@@ -612,11 +612,15 @@ intel-acties geven daardoor `http_500`. De UI belooft data die er niet is.
 - [x] **L7.5b** `senateTrades` staat niet meer onder Unusual Whales in
   `intelSources.ts` maar onder `alphavantage`, met een eigen
   beschikbaarheidscheck. De UW-schakelaar koopt hem niet meer terug — dat is
-  apart getest
+  apart getest. **Bijgewerkt 2026-11-30:** sinds #149 (9 nov) staat
+  `senateTrades` op `free`; de gedeelde intel-proxy haalt Congress uit FMP
+  senate en house trading, zonder Alpha Vantage of Unusual Whales
 - [ ] **L7.5c — Twee handelingen van jou.** `ALPHAVANTAGE_API_KEY` op de host
   (gratis sleutel volstaat), en de cron inplannen. De SQL staat kant-en-klaar
   in `docs/CRON-RUNBOOK.md`. Zonder de sleutel blijft de route 503 geven en de
-  tabel leeg — met zoveel woorden, geen stille 200
+  tabel leeg — met zoveel woorden, geen stille 200. Sinds #149 is dit een
+  extra bron naast de intel-proxy, geen voorwaarde voor de congresfeed op
+  `/intel`
 - [x] **L7.5d — Achtergrond (was de oude L7.5-tekst):** `intel_congress_trades` bestaat
   als tabel met unieke index, maar **niets in deze repo schrijft erin** — dat
   deed de Unusual Whales edge function. En er staat nergens een Alpha
@@ -625,8 +629,14 @@ intel-acties geven daardoor `http_500`. De UI belooft data die er niet is.
   trade_type, amount_range)`, plus `ALPHAVANTAGE_API_KEY` op de host. Ik bouw
   geen feed die stil leeg blijft omdat de sleutel ontbreekt — zeg het als de
   sleutel er is, dan is dit een half uur werk
-- [ ] **L7.6** Een gratis alternatief blijft open voor dark pool,
-  options flow en market tide. Pas oppakken als je dat wilt
+- [x] **L7.6** Een gratis alternatief voor dark pool, options flow en market
+  tide. Gedaan in de gedeelde intel-proxy (trading-os-app): FINRA daily short
+  sale volume voor short/off-exchange volume (#149), Nasdaq delayed option
+  chains voor options flow en tide, met CBOE als fallback (#211). Insiders komen
+  uit FMP insider trading of SEC EDGAR Form 4. Unusual Whales blijft optioneel
+  achter `UNUSUAL_WHALES_ENABLED`; een bron die faalt toont zijn eigen reden op
+  zijn badge in `/intel` in plaats van de hele weergave te breken
+  (`src/lib/intel/intelSources.ts`, `feedCache.ts`, `providerStatus.ts`)
 
 ## Wat juist wél in orde is
 
