@@ -13,10 +13,7 @@ export function RouteBodyFlags() {
   const pathname = usePathname();
   const isChart = pathname === "/chart" || pathname.startsWith("/chart/");
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
-  const isHome =
-    pathname === "/cockpit" ||
-    pathname.startsWith("/cockpit/") ||
-    pathname.startsWith("/marketing/home-probe");
+  const isHome = pathname === "/cockpit" || pathname.startsWith("/cockpit/");
 
   useLayoutEffect(() => {
     document.body.classList.toggle("tos-route-chart", isChart);

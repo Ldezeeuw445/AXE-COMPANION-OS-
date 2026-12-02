@@ -32,10 +32,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const viewport = useShellViewport();
   const isChart = pathname === "/chart" || pathname.startsWith("/chart/");
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
-  const isHome =
-    pathname === "/cockpit" ||
-    pathname.startsWith("/cockpit/") ||
-    pathname.startsWith("/marketing/home-probe");
+  const isHome = pathname === "/cockpit" || pathname.startsWith("/cockpit/");
   const tab = tabFromPathname(pathname) ?? session.lastTab;
 
   return (
