@@ -126,7 +126,8 @@ moet nakijken. Zo nee, dan wacht het op iemand met een draaiende app.
 
 ## 1.6 Openstaand dat alleen jij kunt
 
-Uit `docs/BOUWLIJST-COMPANION-LAUNCH.md`, 12 punten:
+Uit `docs/BOUWLIJST-COMPANION-LAUNCH.md`, 11 punten (L7.6 is sinds #149 en #211
+gedaan):
 
 | Punt | Wat |
 |---|---|
@@ -135,7 +136,6 @@ Uit `docs/BOUWLIJST-COMPANION-LAUNCH.md`, 12 punten:
 | L2.1 | Eén echte testaankoop met een live kaart |
 | L2.2 | Wie mag `founder` houden |
 | L7.5c | `ALPHAVANTAGE_API_KEY` op de host |
-| L7.6 | Gratis alternatief voor dark pool / options flow / market tide |
 | L8.9 | De bron van Trading OS |
 | L13.1 | Cloudflare API MCP |
 | L15.3 | Hostnames voor Trading OS en AXE Core |

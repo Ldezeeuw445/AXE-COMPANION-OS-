@@ -112,7 +112,9 @@ check("close route has no live_trading_enabled check", () => {
 });
 
 check("close still has auth + ownership + paper branch", () => {
-  assert.ok(/getUser\(\)/.test(closeRoute));
+  // Since #238 the route authenticates through userSupabaseFromRequest (cookie
+  // or Trading OS bearer), which calls auth.getUser itself.
+  assert.ok(/getUser\(\)|userSupabaseFromRequest\(request\)/.test(closeRoute), "close route authenticates the user");
   assert.ok(/user_broker_accounts/.test(closeRoute));
   assert.ok(/closePaperPositionById\(/.test(closeRoute));
 });
