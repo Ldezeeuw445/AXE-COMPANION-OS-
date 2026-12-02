@@ -18,6 +18,13 @@ import {
   paymentLinkForTier,
 } from "@/services/billingService";
 import {
+  PRO_TRIAL_DAYS,
+  canStartProTrial,
+  parseBillingInterval,
+  proTrialPaymentLink,
+  withClientReference,
+} from "@/lib/billing/paymentLinks";
+import {
   FOUNDER_RETURN_PRICE_NOTICE,
   isEligibleForFounderPrice,
 } from "@/lib/billing/founderPrice";
@@ -33,7 +40,12 @@ const EMPTY_ENTITLEMENT: UserAxeEntitlement = {
   label: "Free",
 };
 
-export default async function SubscriptionsPage() {
+type PageProps = {
+  searchParams: Promise<{ billing?: string | string[] }>;
+};
+
+export default async function SubscriptionsPage({ searchParams }: PageProps) {
+  const interval = parseBillingInterval((await searchParams).billing);
   const supabase = await createServerSupabaseClient();
   let entitlement = EMPTY_ENTITLEMENT;
   let catalog = {
@@ -62,13 +74,13 @@ export default async function SubscriptionsPage() {
   const checkoutLinks = Object.fromEntries(
     paidTiers.map((id) => {
       if (id === "founder" && !founderPriceOk) return [id, null];
-      return [id, paymentLinkForTier(id, userId)];
+      return [id, paymentLinkForTier(id, userId, interval)];
     }),
   ) as Partial<Record<AxePlanId, string | null>>;
   const billingReady = Object.fromEntries(
     paidTiers.map((id) => {
       if (id === "founder" && !founderPriceOk) return [id, false];
-      return [id, isBillingConfiguredForTier(id)];
+      return [id, isBillingConfiguredForTier(id, interval)];
     }),
   ) as Partial<Record<AxePlanId, boolean>>;
   const founderReturnNotice = entitlement.founderBadge && entitlement.plan !== "founder"
@@ -164,7 +176,44 @@ export default async function SubscriptionsPage() {
         </GlassPanel>
       ) : null}
 
+      <div className="mb-4 flex flex-col items-center gap-2">
+        <div className="inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1" role="group" aria-label="Billing period">
+          <Link
+            href="/upgrade"
+            aria-current={interval === "monthly" ? "page" : undefined}
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold ${interval === "monthly" ? "bg-white/10 text-tos-text" : "text-tos-muted"}`}
+          >
+            Monthly
+          </Link>
+          <Link
+            href="/upgrade?billing=yearly"
+            aria-current={interval === "yearly" ? "page" : undefined}
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold ${interval === "yearly" ? "bg-white/10 text-tos-text" : "text-tos-muted"}`}
+          >
+            Yearly · 2 months free
+          </Link>
+        </div>
+      </div>
+
+      {userId && canStartProTrial(entitlement) ? (
+        <GlassPanel glow="none" className="mb-4 p-4">
+          <p className="text-sm font-semibold text-white/90">Try Pro free for {PRO_TRIAL_DAYS} days</p>
+          <p className="mt-1 text-xs text-tos-muted">
+            No card needed now. Add one before the trial ends to keep Pro; without one it stops on its own.
+          </p>
+          <a
+            href={withClientReference(proTrialPaymentLink(), userId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tos-btn-cyan mt-3 inline-flex items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold"
+          >
+            Start {PRO_TRIAL_DAYS}-day Pro trial
+          </a>
+        </GlassPanel>
+      ) : null}
+
       <UpgradeTierGrid
+        interval={interval}
         entitlement={entitlement}
         catalog={catalog}
         userId={userId}
