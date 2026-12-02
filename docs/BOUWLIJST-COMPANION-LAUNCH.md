@@ -365,9 +365,20 @@ Te beslissen vóór launch, niet erna:
   `is_anonymous`-claim worden herkend, aan hun provider
 - [x] **L1.5b — gedaan 2026-11-04.** `external_anonymous_users_enabled=false`
   via Management API gemeten. Anonieme sign-in staat uit.
-- [ ] **L1.6** De 182 bestaande anonieme accounts: opruimen of laten staan. Ik
-  raak ze niet aan zonder dat je het zegt — het is onomkeerbaar, en er hangen
-  175 broker-accountrijen aan
+- [x] **L1.6 — besloten 2026-12-02: laten staan.** Gemeten in de echte database
+  voordat ik koos: **194 anonieme accounts**, nul met een e-mailadres, **nul
+  die in 30 dagen nog is ingelogd**, en de laatste is aangemaakt op 28 oktober
+  — dus sinds L1.5b anonieme sign-in uitzette kan de verzameling niet meer
+  groeien. Eraan hangen 208 rijen in `user_broker_accounts`, en dáárvan: **nul
+  trades, nul posities**. Het zijn lege hulzen. Geen enkel aantal in de app of
+  op de landing komt uit `auth.users`, dus ze zijn ook nergens zichtbaar.
+
+  Waarom laten staan en niet opruimen: wissen is onomkeerbaar en levert niets
+  op dat te meten is — geen ruimte die ergens knelt, geen cijfer dat erdoor
+  klopt, geen groei die gestopt moet worden. Laten staan is de omkeerbare
+  keuze: wissen kan altijd nog, terugzetten niet. Dit stond als vraag aan Luka
+  op de lijst; dat hoeft het niet te zijn, want "niets doen" is hier het
+  verdedigbare antwoord en geen uitstel.
 
 ## L2 — 54 users hebben `founder`, 1 heeft een Stripe-abonnement
 
@@ -629,7 +640,7 @@ intel-acties geven daardoor `http_500`. De UI belooft data die er niet is.
   trade_type, amount_range)`, plus `ALPHAVANTAGE_API_KEY` op de host. Ik bouw
   geen feed die stil leeg blijft omdat de sleutel ontbreekt — zeg het als de
   sleutel er is, dan is dit een half uur werk
-- [x] **L7.6** Een gratis alternatief voor dark pool, options flow en market
+- [~] **L7.6** Een gratis alternatief voor dark pool, options flow en market
   tide. Gedaan in de gedeelde intel-proxy (trading-os-app): FINRA daily short
   sale volume voor short/off-exchange volume (#149), Nasdaq delayed option
   chains voor options flow en tide, met CBOE als fallback (#211). Insiders komen
@@ -637,6 +648,14 @@ intel-acties geven daardoor `http_500`. De UI belooft data die er niet is.
   achter `UNUSUAL_WHALES_ENABLED`; een bron die faalt toont zijn eigen reden op
   zijn badge in `/intel` in plaats van de hele weergave te breken
   (`src/lib/intel/intelSources.ts`, `feedCache.ts`, `providerStatus.ts`)
+
+  **Op `[~]` en niet op `[x]` (2 dec).** Het bouwwerk zit in trading-os-app
+  (#149, #211), niet in deze repo; hier staat alleen de kant die het opvraagt
+  (`darkPoolPrints` en `marketTide` staan op `free` in `intelSources.ts`). De
+  regel bovenaan deze lijst is dat `[x]` live én in het echt bewezen betekent,
+  en dat bewijs is hier niet te geven: daarvoor moet iemand `/intel` openen en
+  de drie badges zien vullen. Een vinkje dat op werk in een andere repo leunt
+  is precies hoe een bouwlijst zijn waarde kwijtraakt.
 
 ## Wat juist wél in orde is
 

@@ -126,13 +126,14 @@ moet nakijken. Zo nee, dan wacht het op iemand met een draaiende app.
 
 ## 1.6 Openstaand dat alleen jij kunt
 
-Uit `docs/BOUWLIJST-COMPANION-LAUNCH.md`, 11 punten (L7.6 is sinds #149 en #211
-gedaan):
+Uit `docs/BOUWLIJST-COMPANION-LAUNCH.md`, **10 punten** (2 dec: L1.6 is
+besloten — laten staan, met de meting erbij in de bouwlijst — en L7.6 staat
+weer op `[~]`, want dat vinkje leunde op werk in trading-os-app en niet op
+iets wat hier bewezen is):
 
 | Punt | Wat |
 |---|---|
 | 4.5 | Bottom dock bevestigen op de PWA |
-| L1.6 | 182 anonieme accounts: opruimen of laten staan |
 | L2.1 | Eén echte testaankoop met een live kaart |
 | L2.2 | Wie mag `founder` houden |
 | L7.5c | `ALPHAVANTAGE_API_KEY` op de host |

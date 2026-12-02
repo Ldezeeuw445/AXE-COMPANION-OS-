@@ -1,0 +1,43 @@
+# Testbestanden die de bundler-resolver nodig hebben.
+#
+# De rest van de tests wordt gevonden door te kijken wat er op schijf staat;
+# alleen deze hebben een eigen runner nodig. Ze raken een servermodule — `import
+# "server-only"`, een `@/`-pad diep in de push- of sync-laag, een import zonder
+# extensie — en die laadt niet zonder `scripts/bundler-resolve.mjs`.
+#
+# Eén pad per regel, alfabetisch. Lege regels en regels met # ervoor worden
+# overgeslagen. Niet op dezelfde regel twee dingen: dit bestand bestaat juist
+# zodat twee takken die er los van elkaar iets aan toevoegen schoon samengaan.
+#
+# Waarom dit bestand bestaat, en niet een lijst in package.json:
+#
+#   Het testscript hield alle 112 paden op één regel van 6000 tekens. Elke tak
+#   die een test toevoegde veranderde die regel, en main ook — dus botste elke
+#   merge, altijd, op dat ene punt. De bouwlus archiveerde daarop zijn tak en
+#   begon opnieuw vanaf main: dertien keer tussen 28 oktober en 2 december,
+#   elke keer hetzelfde werk opnieuw. En toen er één keer wél gemergd werd,
+#   vielen er stil drie testbestanden uit (14 tests), omdat de tak een oudere
+#   versie van die regel vasthield.
+#
+#   Nu voegt een nieuwe test niets toe aan een gedeeld bestand: hij wordt
+#   gevonden omdat hij bestaat. Alleen een test die écht deze runner nodig
+#   heeft komt hier, en dan is het één regel op een alfabetische plek.
+#
+# Wie hier iets bij zet zonder dat het nodig is, maakt de tests alleen langzamer
+# -- de bundler-runner is trager dan tsx. Zet hem er dus pas bij als hij zonder
+# faalt op een import, en niet "voor de zekerheid".
+src/lib/alpaca/provision.test.ts
+src/lib/billing/badgeOnly.test.ts
+src/lib/billing/entitlementCore.test.ts
+src/lib/broker/hub/adapters/brokerAdapterScope.test.ts
+src/lib/broker/hub/adapters/supabaseDatabase.test.ts
+src/lib/feed/recordProactiveFeedEvent.test.ts
+src/lib/intel/freeSources/congressDisclosure.test.ts
+src/lib/intel/freeSources/congressFeeds.test.ts
+src/lib/push/pushClaimRelease.test.ts
+src/lib/push/pushDelivery.test.ts
+src/lib/push/swPushReceive.test.ts
+src/lib/supabase/sessionIsUser.test.ts
+src/lib/supabase/syncWriteFallback.test.ts
+src/lib/trading/autoTradeGuard.news.test.ts
+src/lib/trading/guardCalendar.test.ts
