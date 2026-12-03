@@ -20,6 +20,8 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const orderRoute = read("src/app/api/mt5/order/route.ts");
 const closeRoute = read("src/app/api/mt5/close-position/route.ts");
 const quick = read("src/services/mt5QuickOrderService.ts");
+// De helper waar de auth van de close-route naartoe verhuisde (PR #238).
+const authHelper = read("src/lib/auth/tradingOsBearer.ts");
 
 console.log("TC1 — guard fail → 403 + order_blocked, never MetaApi");
 
@@ -112,9 +114,39 @@ check("close route has no live_trading_enabled check", () => {
 });
 
 check("close still has auth + ownership + paper branch", () => {
-  assert.ok(/getUser\(\)/.test(closeRoute));
-  assert.ok(/user_broker_accounts/.test(closeRoute));
-  assert.ok(/closePaperPositionById\(/.test(closeRoute));
+  // Deze check stond op de letterlijke tekst `getUser()` in de route. PR #238
+  // (Trading OS mag sluiten en SL/TP wijzigen) verplaatste die aanroep naar
+  // `userSupabaseFromRequest`, dat eerst de cookie-sessie probeert en daarna
+  // een bearer-token valideert. De auth werd dus sterker en de check viel om —
+  // en omdat `npm run verify` een && -keten was, liepen daarna 45 van de 57
+  // stappen niet meer. Dat heeft hier maanden eerder ook gespeeld
+  // (`verify-tier-gates` viel om na 91 van 876 checks).
+  //
+  // Daarom staat er nu de eigenschap in plaats van de tekst: de route haalt
+  // zijn gebruiker via een pad dat écht authenticeert, en filtert op user_id.
+  // Een nieuwe manier om in te loggen mag dit niet meer laten omvallen; een
+  // route die de eigendomsfilter verliest wél.
+  const authPad = /userSupabaseFromRequest\(|auth\.getUser\(\)/.test(closeRoute);
+  assert.ok(
+    authPad,
+    "de close-route haalt zijn gebruiker niet via userSupabaseFromRequest of auth.getUser()",
+  );
+  assert.ok(
+    /userSupabaseFromRequest/.test(authHelper) && /auth\.getUser\(\)/.test(authHelper),
+    "userSupabaseFromRequest authenticeert zelf niet meer — dan bewijst de regel hierboven niets",
+  );
+  assert.ok(
+    /\.from\("user_broker_accounts"\)/.test(closeRoute),
+    "de close-route leest user_broker_accounts niet meer",
+  );
+  assert.ok(
+    /\.eq\("user_id",\s*user\.id\)/.test(closeRoute),
+    "de close-route filtert niet meer op user_id — dan kan iemand een positie van een ander sluiten",
+  );
+  assert.ok(
+    /closePaperPositionById\(/.test(closeRoute),
+    "de close-route heeft geen papieren tak meer",
+  );
 });
 
 console.log("\nTC5 — healthy attended order allowed by pure guard");

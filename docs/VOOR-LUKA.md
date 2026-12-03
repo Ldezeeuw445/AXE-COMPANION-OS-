@@ -34,8 +34,36 @@ Supabase Migrations → Re-run) — als die stappen laat zien, is het opgelost.
 Gemeten: 93 runs van de migratie-workflow, **elke run mislukt**, elke keer
 binnen 3 tot 5 seconden, zonder dat er ook maar één stap is uitgevoerd. Dat is
 geen fout in het script — een script dat faalt, faalt ín een stap. Dit is de
-runner die niet start. De gebruikelijke oorzaak is een bestedingslimiet op
-Actions, of Actions dat voor de repo uitstaat.
+runner die niet start.
+
+**Update 2 december — GitHub zegt het nu zelf, letterlijk.** Het logbestand
+geeft 404, maar de mislukking staat óók als annotatie bij de check-run, en
+die is wél te lezen:
+
+```bash
+SHA=$(gh api repos/Ldezeeuw445/AXE-COMPANION-OS-/actions/runs/<run>/ --jq .head_sha)
+ID=$(gh api repos/Ldezeeuw445/AXE-COMPANION-OS-/commits/$SHA/check-runs --jq '.check_runs[0].id')
+gh api repos/Ldezeeuw445/AXE-COMPANION-OS-/check-runs/$ID/annotations
+```
+
+Antwoord, woordelijk:
+
+> The job was not started because your account is locked due to a billing issue.
+
+Dus geen bestedingslimiet en geen uitgezette Actions: **het account zelf is
+op slot door een betaalkwestie.** Twee dingen in de tekst hierboven waren
+daarmee mis, en dat verandert waar je moet kijken:
+
+- De repo is **publiek**, niet privé (gemeten: `"visibility": "public"`).
+  Publieke repo's hebben gratis Actions-minuten, dus "de minuten zijn op" kan
+  het nooit geweest zijn. Naar het spending limit kijken helpt niet.
+- Het is niet repo-specifiek. **AXE CORE heeft hetzelfde**: 100 runs daar,
+  100 keer mislukt, en de nieuwste job heeft zelfs geen starttijd. Twee repo's,
+  één account, dezelfde oorzaak.
+
+Waar je dan moet zijn: github.com → Settings → **Billing and plans** → of er
+een betaling open staat of een kaart is verlopen. Zodra dat los is, draait
+alles weer; er hoeft niets aan de workflows te gebeuren.
 
 Wat dat al die tijd gekost heeft:
 
@@ -45,12 +73,38 @@ Wat dat al die tijd gekost heeft:
 - **De MetaApi-streamer deployt niet** bij een push.
 - **De edge functions deployen niet** bij een push.
 
-Waar je moet zijn: github.com → je profiel → Settings → Billing and plans →
-spending limits, en Settings → Actions van de repo zelf om te zien of Actions
-aan staat. Zet je het aan, dan loopt de rest vanzelf weer: de workflows
-hebben `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` en
-`SUPABASE_DB_PASSWORD` nodig, en slaan netjes over als die ontbreken in
-plaats van te ontploffen.
+**En let op: met billing los is het nog niet klaar.** Er zit een tweede ding
+onder, en dat is lastiger, want het was groen.
+
+Gemeten 2 december: de laatste geslaagde migratie-run (3 juli) deed dit:
+
+| stap | uitkomst |
+|---|---|
+| Checkout | geslaagd |
+| Setup Supabase CLI | geslaagd |
+| Link project | **overgeslagen** |
+| Apply migrations | **overgeslagen** |
+| Skip notice (missing secrets) | geslaagd |
+
+Die run paste dus **geen enkele migratie toe**, en meldde zich groen. En zo
+waren ze alle dertien. Dat verklaart "geen enkele migratie is ooit vanzelf
+toegepast" beter dan de lock doet: de lock begon pas in september, dit was er
+van het begin af aan.
+
+De oorzaak is die `if:` op de twee echte stappen. Ontbreekt één van
+`SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` of `SUPABASE_DB_PASSWORD`,
+dan worden ze overgeslagen, roept de skip-notice een waarschuwing, en is de
+job **success**. Een poort die groen wordt omdat hij niets gedaan heeft is
+erger dan een rode poort: je gaat ervan uit dat je migraties live staan.
+
+**Dat is 2 december gerepareerd en staat op `main`:** die skip faalt nu in
+plaats van groen te worden, en zegt wélke van de drie secrets ontbreekt
+(namen, nooit waarden).
+
+Zodra billing los is en die run rood wordt met "geen secrets gezet", is dát
+het antwoord: de drie secrets moeten erin, bij Settings → Secrets and
+variables → Actions. Wordt hij daarna groen, dan zijn je migraties écht
+toegepast — en dan is dat voor het eerst.
 
 Tot die tijd blijft het handwerk, en dan moet iemand er elke keer aan denken.
 
@@ -281,6 +335,62 @@ nieuwste major tillen en de AppKit-provider daarop aanpassen. Dat is een uur
 werk plus echt uitproberen of verbinden met een wallet nog werkt, en dat
 laatste kan ik niet: daar hoort een portemonnee bij. Zeg het als je het wil,
 dan doe ik de code en kijk jij of het verbindt.
+
+## 4b. Supabase' beveiligingslijst: nagemeten, en er zit geen gat in
+
+2 december. De security-advisor van Supabase geeft zeven meldingen, en samen
+staan ze voor **323 gevallen**. Dat ziet er alarmerend uit en het blijft aan je
+trekken elke keer dat je dat dashboard opent. Ik heb ze alle zeven nagelopen
+met echte metingen in plaats van ze te lezen. Kort: **geen van de zeven is een
+gat.** Hier staat waarom, zodat je niet nóg een keer hoeft te schrikken.
+
+**"RLS aan, maar geen policy" — 25 tabellen, plus 108 en 174 keer "blootgesteld
+aan anon/authenticated".** Dat zijn dezelfde tabellen, drie keer geteld. RLS
+aanzetten zonder policy betekent in Postgres niet "open", het betekent
+**alles weigeren**. Gemeten met de echte publieke sleutel, van buiten:
+
+| Tabel | Rijen erin | Wat anon krijgt |
+|---|---|---|
+| `axe_memory_archive_20261021` | 64.100 | 0 |
+| `core_key_usage` | 89 | 0 |
+| `axe_client_errors` | 18 | 0 |
+| `agents` | 14 | 0 |
+| `intel_sync_log` | 14 | 0 |
+| `axe_founder_grants` | 1 | 0 |
+
+Dat is de test die het verschil maakt: een lege tabel die niets teruggeeft
+bewijst niets, een tabel met 64.100 rijen die niets teruggeeft wel. De
+GraphQL-melding zegt alleen dat die namen in het schema staan — opvragen levert
+niets op. (Schrijven heb ik met opzet niet getest: dat zou in je echte database
+zijn. RLS zonder policy weigert ook `insert`, en de leeskant bewijst dat de
+weigering werkt.)
+
+**"Een SECURITY DEFINER-functie die anon mag aanroepen" —
+`axe_entitlements_anonymous_free`.** Dit is de enige melding die echt scherp
+klinkt, en het is de omgekeerde wereld. Het is een **trigger**-functie, en die
+kun je niet via de API aanroepen; ik heb het geprobeerd met de publieke
+sleutel en kreeg `PGRST202 — no matches found in the schema cache`. En wat hij
+doet is rechten *afpakken*: staat er een anonieme gebruiker in de rij, dan zet
+hij `plan` terug op `free`, haalt de founder-badge weg en wist `pro_until`. Het
+is een slot, geen deur.
+
+**"Mutable search_path" — vijf functies.** Dat is een echte
+escalatie-route, maar alleen bij `SECURITY DEFINER`. Alle vijf zijn
+`SECURITY INVOKER` (ze draaien met de rechten van wie ze aanroept), dus er is
+niets om naartoe te escaleren. `axe_ops.fingerprint` mag zelfs door niemand
+aangeroepen worden.
+
+**"Extension in public" — `vector`.** Cosmetisch.
+
+**"Negen SECURITY DEFINER-functies die `authenticated` mag aanroepen."** Dat
+zijn jouw eigen RPC's: chat-quota, founder-plekken, de geheugenpassages. Die
+horen zo te zijn — dat is hoe de app ze gebruikt.
+
+**Wat er wél open staat, en alleen jij kunt:** leaked-password-protection staat
+uit. Dat is één schakelaar in Supabase → Authentication → Policies, en ik kan
+hem niet omzetten: die instelling zit niet in de connector die ik hier heb.
+
+---
 
 ## 5. ~~Eén migratie toepassen~~ — gedaan, maar lees dit even
 

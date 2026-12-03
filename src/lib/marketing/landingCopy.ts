@@ -86,7 +86,7 @@ export const LANDING_APP_CAPTURES: Record<
   },
   intelChokepoints: {
     src: "/launch/app-real/intel-chokepoints.png",
-    alt: "AXE Global Chokepoints reference table: Hormuz, Malacca, Suez, Panama and others",
+    alt: "AXE Global Chokepoints reference table: Hormuz, Malacca, Suez, Bab-el-Mandeb and the Taiwan Strait",
     captured: "2026-06-10",
   },
   cockpit: {
@@ -311,10 +311,10 @@ export const LANDING_INTEL_FEEDS: ReadonlyArray<LandingIntelFeed> = [
   },
   {
     title: "AXE Global Chokepoints",
-    desc: "Hormuz, Malacca, Suez, Panama, Bab-el-Mandeb and the Taiwan Strait — a reference table of typical daily transits, share of world trade and risk level. Reference figures, not a live ship count.",
+    desc: "Hormuz, Malacca, Suez, Bab-el-Mandeb and the Taiwan Strait. Live per strait: military aircraft seen in the last 24 hours and natural events in the last 7 days. Typical daily transits, share of world trade and risk level come from a reference table, not a live ship count.",
     icon: "chokepoints",
     span: 2,
-    source: "Reference table",
+    source: "adsb.lol, USGS, NASA EONET + reference table",
   },
   {
     title: "AXE Seismic Events",
@@ -343,9 +343,9 @@ export const LANDING_INTEL_FEEDS: ReadonlyArray<LandingIntelFeed> = [
   },
   {
     title: "AXE Calendar",
-    desc: "Upcoming economic releases on one timeline, with their expected impact.",
+    desc: "Upcoming economic releases with their expected impact, and the week's company earnings with EPS and revenue estimates.",
     icon: "calendar",
-    source: "Finnhub",
+    source: "Finnhub (economic and earnings)",
   },
   {
     title: "AXE Déjà Vu",

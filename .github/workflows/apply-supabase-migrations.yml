@@ -39,7 +39,20 @@ jobs:
         if: ${{ env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_PROJECT_REF != '' && env.SUPABASE_DB_PASSWORD != '' }}
         run: supabase db push --linked --include-all
 
-      - name: Skip notice (missing secrets)
+      # Dit stond tot 2 dec 2026 op een `warning` en liet de job groen. Gemeten:
+      # alle 13 geslaagde runs tot en met 3 juli hebben "Link project" en "Apply
+      # migrations" OVERGESLAGEN en alleen deze stap gedraaid. De workflow heeft
+      # dus nooit een migratie toegepast, en meldde zich elke keer geslaagd.
+      #
+      # Een poort die groen wordt omdat hij niets gedaan heeft is erger dan een
+      # rode poort: dan ga je ervan uit dat je migraties live staan, en pas een
+      # kapotte feature later wijst uit dat ze dat niet zijn. Dus: falen, met
+      # welke van de drie ontbreekt.
+      - name: No secrets — nothing was applied
         if: ${{ env.SUPABASE_ACCESS_TOKEN == '' || env.SUPABASE_PROJECT_REF == '' || env.SUPABASE_DB_PASSWORD == '' }}
         run: |
-          echo "::warning::Skipping migration apply — set SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF and SUPABASE_DB_PASSWORD."
+          echo "::error::No migration was applied. Set the missing secrets under Settings -> Secrets and variables -> Actions."
+          for naam in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF SUPABASE_DB_PASSWORD; do
+            if [ -z "${!naam}" ]; then echo "  missing: $naam"; else echo "  present: $naam"; fi
+          done
+          exit 1
