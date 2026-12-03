@@ -101,6 +101,8 @@ const SCOPED_FILES = [
   // platform-managed Alpaca paper account.
   "src/lib/broker/demoAccountProvision.ts",
   "src/lib/alpaca/provision.ts",
+  "src/lib/ibkr/server/account.ts",
+  "src/lib/ibkr/server/poller.ts",
 ];
 
 /**
@@ -108,7 +110,11 @@ const SCOPED_FILES = [
  * through RLS, so ownership is `sessionIsUser`: the user_id being written must
  * be the signed-in user, checked before the insert, and a mismatch must return.
  */
-const SESSION_THEN_INSERT = ["src/lib/broker/demoAccountProvision.ts", "src/lib/alpaca/provision.ts"];
+const SESSION_THEN_INSERT = [
+  "src/lib/broker/demoAccountProvision.ts",
+  "src/lib/alpaca/provision.ts",
+  "src/lib/ibkr/server/account.ts",
+];
 
 /**
  * Files that read the account on the caller's own client and only then write

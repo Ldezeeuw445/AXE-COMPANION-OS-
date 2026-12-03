@@ -31,16 +31,24 @@ export type AccountLedger = LedgerTotals &
   };
 
 export function readAccountSnapshot(metadata: Record<string, unknown> | null | undefined): AccountSnapshot {
-  const raw = metadata?.accountSummary;
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { balance: null, equity: null, currency: null };
-  }
-  const summary = raw as Record<string, unknown>;
-  const balance = summary.balance == null ? null : asFiniteNumber(summary.balance, Number.NaN);
-  const equity = summary.equity == null ? null : asFiniteNumber(summary.equity, Number.NaN);
+  const summaryRaw = metadata?.accountSummary;
+  const liveRaw = metadata?.liveAccountState;
+  const summary =
+    summaryRaw && typeof summaryRaw === "object" && !Array.isArray(summaryRaw)
+      ? (summaryRaw as Record<string, unknown>)
+      : {};
+  const live =
+    liveRaw && typeof liveRaw === "object" && !Array.isArray(liveRaw)
+      ? (liveRaw as Record<string, unknown>)
+      : {};
+  const balanceValue = live.balance ?? live.netLiquidation ?? summary.balance;
+  const equityValue = live.equity ?? live.netLiquidation ?? summary.equity;
+  const currencyValue = live.currency ?? summary.currency;
+  const balance = balanceValue == null ? null : asFiniteNumber(balanceValue, Number.NaN);
+  const equity = equityValue == null ? null : asFiniteNumber(equityValue, Number.NaN);
   const currency =
-    typeof summary.currency === "string" && summary.currency.trim()
-      ? summary.currency.trim().toUpperCase()
+    typeof currencyValue === "string" && currencyValue.trim()
+      ? currencyValue.trim().toUpperCase()
       : null;
   return {
     balance: balance != null && Number.isFinite(balance) ? balance : null,

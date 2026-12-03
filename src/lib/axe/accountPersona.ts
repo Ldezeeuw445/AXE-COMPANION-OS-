@@ -8,6 +8,8 @@ type AccountLike = {
   lastSyncAt: string | null;
   symbolMap: Record<string, string>;
   metadata?: Record<string, unknown>;
+  provider?: string | null;
+  connectionMethod?: string | null;
 };
 
 function accountSummaryBroker(metadata: Record<string, unknown> | undefined): string | null {
@@ -39,12 +41,18 @@ export function buildAccountPersona(
   const patterns = [...trades.recurringLabels, ...trades.riskPatterns].slice(0, 4);
   const demo = isDemoAccount(account.label, account.mt5Server);
   const status = (account.providerStatus ?? "unknown").toLowerCase();
+  const ibkr =
+    account.provider === "ibkr" ||
+    account.connectionMethod === "cloud_ibkr" ||
+    (account.metadata?.ibkr && typeof account.metadata.ibkr === "object");
 
   const lines = [
     `Account "${account.label}"${broker ? ` (${broker})` : ""}${account.mt5Server ? ` · server ${account.mt5Server}` : ""}.`,
-    demo
-      ? "Type: evaluation/demo-style — emphasize rule compliance, risk caps, and consistency over aggression."
-      : "Type: live/production — emphasize capital preservation and execution quality.",
+    ibkr
+      ? "Type: IBKR · alleen lezen — read-only MCP snapshot. Never place, stage, or submit orders."
+      : demo
+        ? "Type: evaluation/demo-style — emphasize rule compliance, risk caps, and consistency over aggression."
+        : "Type: live/production — emphasize capital preservation and execution quality.",
     `Connection: ${status}; last sync ${account.lastSyncAt ? account.lastSyncAt.slice(0, 16) : "never"}.`,
     mapped.length > 0
       ? `Broker symbols mapped (${mapped.length}): ${symbolSample}${mapped.length > 10 ? "…" : ""}.`

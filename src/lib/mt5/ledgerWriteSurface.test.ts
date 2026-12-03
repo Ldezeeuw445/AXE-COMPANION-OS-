@@ -89,6 +89,16 @@ const EXPECTED: Record<string, { op: string; receiver: string; elevated: boolean
           "and intended, where silently rewriting a pnl is neither.",
       },
     ],
+    "src/lib/ibkr/server/poller.ts": [
+      {
+        op: "upsert",
+        receiver: "db",
+        elevated: true,
+        why:
+          "IBKR MCP closed trades. `db` is syncWriteClient(supabase); upserts on " +
+          "(account_id, external_trade_id) so polling cannot duplicate rows. Payload carries user_id.",
+      },
+    ],
   };
 
 const isWrite = (statement: string) => /\.(update|insert|upsert|delete)\(/.exec(statement);

@@ -28,7 +28,11 @@ import {
 import { BrokerConnectWizard } from "@/components/accounts/BrokerConnectWizard";
 import { Mt5ProvisioningAutoPoll } from "@/components/accounts/Mt5ProvisioningAutoPoll";
 import { friendlyProviderStatus } from "@/lib/accounts/accountUiLabels";
-import { isAlpacaAccount, isDemoAccount } from "@/lib/broker/accountKind";
+import { isAlpacaAccount, isDemoAccount, isIbkrAccount } from "@/lib/broker/accountKind";
+import { IbkrAccountFigures } from "@/components/ibkr/IbkrAccountFigures";
+import { IbkrConnectCard } from "@/components/ibkr/IbkrConnectCard";
+import { disconnectIbkrAccountAction } from "@/app/actions/ibkr";
+import { IBKR_READ_ONLY_LABEL } from "@/lib/ibkr/constants";
 import { accountTypeFromBroker } from "@/lib/session/accountType";
 import { getActiveSession, patchActiveSession } from "@/lib/session/activeSessionStore";
 import { ActiveSessionSeed } from "@/components/session/ActiveSessionSeed";
@@ -47,6 +51,7 @@ type Props = {
   liveAccountsNotice?: string;
   liveCapBlocked?: boolean;
   liveCapMessage?: string;
+  ibkrEnabled?: boolean;
 };
 
 function statusDot(a: BrokerAccountRow): { color: string; label: string } {
@@ -86,6 +91,7 @@ function AccountCard({
   const menuRef = useRef<HTMLDivElement>(null);
   const isDemo = isDemoAccount(account);
   const isAlpaca = isAlpacaAccount(account);
+  const isIbkr = isIbkrAccount(account);
   const isCloud = account.connection_method === "cloud_mt5" && account.external_connection_id;
   const online = useOnlineStatus();
   const figuresFreshness = accountFreshness({
@@ -178,6 +184,11 @@ function AccountCard({
                 Alpaca
               </span>
             )}
+            {isIbkr && (
+              <span className="rounded-md border border-sky-400/20 bg-sky-400/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-sky-200/90">
+                {IBKR_READ_ONLY_LABEL}
+              </span>
+            )}
             {isCloud && isInvestorLinked && (
               <span className="rounded-md border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/45">
                 Read-only
@@ -192,6 +203,8 @@ function AccountCard({
           <p className="mt-0.5 font-mono text-[11px] text-white/35">
             {isAlpaca
               ? `PAPER · ${account.mt5_server ?? "Alpaca"}${account.masked_login ? ` · ${account.masked_login}` : ""}`
+              : isIbkr
+                ? `IBKR MCP · ${account.masked_login ?? "read-only"}`
               : (
                 <>
                   {account.masked_login ?? account.mt5_login ?? "—"}
@@ -264,6 +277,26 @@ function AccountCard({
                   <div className="mx-3 border-t border-white/[0.06]" />
                 </>
               )}
+              {isIbkr && (
+                <>
+                  <MenuButton
+                    icon={<Unplug className="h-3.5 w-3.5" />}
+                    label="Disconnect IBKR"
+                    onClick={() => {
+                      if (
+                        !confirm(
+                          "Disconnect IBKR? Also revoke access in IBKR Client Portal → Manage Third-Party Consents.",
+                        )
+                      ) {
+                        return;
+                      }
+                      void runAction(disconnectIbkrAccountAction, "Disconnect IBKR");
+                    }}
+                    variant="warn"
+                  />
+                  <div className="mx-3 border-t border-white/[0.06]" />
+                </>
+              )}
               {isAlpaca && (
                 <>
                   <MenuButton
@@ -326,7 +359,7 @@ function AccountCard({
         )}
       </div>
 
-      {ledger && (ledger.tradeCount > 0 || ledger.balance != null) ? (
+      {ledger && (ledger.tradeCount > 0 || ledger.balance != null || ledger.equity != null) ? (
         <div className="mt-3 rounded-xl border border-white/[0.05] bg-black/20 px-3 py-2" data-testid="account-ledger">
           <div className="mb-1.5 flex items-center justify-end">
             <StaleAgeBadge
@@ -335,32 +368,38 @@ function AccountCard({
               testId={`account-stale-${account.id}`}
             />
           </div>
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="text-white/35">Realized (closed trades)</span>
-            <span
-              className={`font-mono font-semibold tabular-nums ${
-                ledger.netPnl >= 0 ? "text-cyan-300" : "text-rose-300"
-              }`}
-            >
-              {formatSignedMoney(ledger.netPnl)}
-              {ledger.currency ? ` ${ledger.currency}` : ""}
-            </span>
-          </div>
-          <div className="mt-1 flex items-center justify-between text-[10px] text-white/35">
-            <span>
-              {ledger.tradeCount} trades · {ledger.wins}W / {ledger.losses}L
-              {ledger.fees !== 0 ? ` · fees ${formatSignedMoney(ledger.fees)}` : ""}
-            </span>
-            {ledger.balance != null ? (
-              <span className="font-mono tabular-nums">
-                Broker {formatSignedMoney(ledger.balance)}
-                {ledger.currency ? ` ${ledger.currency}` : ""}
-              </span>
-            ) : null}
-          </div>
-          {ledger.hasBothViews ? (
-            <p className="mt-1.5 text-[9px] leading-relaxed text-white/28">{ledger.caveat}</p>
-          ) : null}
+          {isIbkr ? (
+            <IbkrAccountFigures ledger={ledger} />
+          ) : (
+            <>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-white/35">Realized (closed trades)</span>
+                <span
+                  className={`font-mono font-semibold tabular-nums ${
+                    ledger.netPnl >= 0 ? "text-cyan-300" : "text-rose-300"
+                  }`}
+                >
+                  {formatSignedMoney(ledger.netPnl)}
+                  {ledger.currency ? ` ${ledger.currency}` : ""}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center justify-between text-[10px] text-white/35">
+                <span>
+                  {ledger.tradeCount} trades · {ledger.wins}W / {ledger.losses}L
+                  {ledger.fees !== 0 ? ` · fees ${formatSignedMoney(ledger.fees)}` : ""}
+                </span>
+                {ledger.balance != null ? (
+                  <span className="font-mono tabular-nums">
+                    Broker {formatSignedMoney(ledger.balance)}
+                    {ledger.currency ? ` ${ledger.currency}` : ""}
+                  </span>
+                ) : null}
+              </div>
+              {ledger.hasBothViews ? (
+                <p className="mt-1.5 text-[9px] leading-relaxed text-white/28">{ledger.caveat}</p>
+              ) : null}
+            </>
+          )}
         </div>
       ) : null}
 
@@ -423,9 +462,26 @@ export function AccountsScreen({
   liveAccountsNotice,
   liveCapBlocked,
   liveCapMessage,
+  ibkrEnabled = false,
 }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!ibkrEnabled || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("ibkr") !== "connected") return;
+    const row = initialAccounts.find((a) => isIbkrAccount(a));
+    if (!row) return;
+    params.delete("ibkr");
+    const next = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}`;
+    window.history.replaceState(null, "", next);
+    void fetch("/api/ibkr/snapshot", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accountId: row.id }),
+    }).then(() => router.refresh());
+  }, [ibkrEnabled, initialAccounts, router]);
 
   const cloudAccounts = initialAccounts.filter(
     (a) => a.connection_method === "cloud_mt5" && a.external_connection_id,
@@ -551,6 +607,17 @@ export function AccountsScreen({
           ))}
         </div>
       )}
+
+      <IbkrConnectCard
+        enabled={ibkrEnabled}
+        connected={(() => {
+          const row =
+            initialAccounts.find((a) => isIbkrAccount(a) && (a.provider_status ?? "").toLowerCase() === "connected") ??
+            initialAccounts.find((a) => isIbkrAccount(a)) ??
+            null;
+          return row ? { id: row.id, label: row.label, providerStatus: row.provider_status } : null;
+        })()}
+      />
 
       {/* Connect wizard */}
       <div className="space-y-2">

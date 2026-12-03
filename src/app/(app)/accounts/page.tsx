@@ -8,6 +8,7 @@ import {
   canConnectLiveAccount,
   liveAccountsIncludedNotice,
 } from "@/lib/billing/liveAccounts";
+import { isIbkrMcpEnabled } from "@/lib/ibkr/env";
 
 export default async function AccountsPage() {
   const [{ accounts, activeAccountId, ledgers, error }, defaultRegion] = await Promise.all([
@@ -55,6 +56,7 @@ export default async function AccountsPage() {
       liveAccountsNotice={liveAccountsNotice}
       liveCapBlocked={liveCapBlocked}
       liveCapMessage={liveCapMessage}
+      ibkrEnabled={isIbkrMcpEnabled()}
     />
   );
 }

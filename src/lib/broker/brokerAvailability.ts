@@ -26,6 +26,11 @@ export function isAlpacaBrokerEnabled(): boolean {
   return enabled(process.env.NEXT_PUBLIC_ENABLE_ALPACA_BROKER);
 }
 
+/** IBKR official MCP (read-only). Default OFF until Luka enables it. */
+export function isIbkrBrokerEnabled(): boolean {
+  return enabled(process.env.NEXT_PUBLIC_ENABLE_IBKR_MCP);
+}
+
 /**
  * Accounts a trader may still see and use.
  *
@@ -41,5 +46,6 @@ export function isAccountOffered(account: {
   const method = account?.connection_method ?? null;
   if (method === "demo_paper") return isDemoBrokerEnabled();
   if (method === "cloud_alpaca") return isAlpacaBrokerEnabled();
+  if (method === "cloud_ibkr") return isIbkrBrokerEnabled();
   return true;
 }

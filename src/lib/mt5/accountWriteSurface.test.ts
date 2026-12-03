@@ -175,6 +175,22 @@ const EXPECTED: Record<string, { why: string; writes: Write[] }> = {
       elevated("update", "syncWriteClient(supabase)"),
     ],
   },
+  "src/lib/ibkr/server/account.ts": {
+    why:
+      "IBKR MCP OAuth account row. Existing-row refresh and disconnect are elevated after a " +
+      "user_id-filtered read; the insert follows sessionIsUser. The Gateway adapter is unused.",
+    writes: [
+      elevated("update", "syncWriteClient(supabase)"),
+      elevated("insert", "syncWriteClient(supabase)"),
+      elevated("update", "syncWriteClient(supabase)"),
+    ],
+  },
+  "src/lib/ibkr/server/poller.ts": {
+    why:
+      "IBKR MCP read snapshot. Writes liveAccountState / openPositions / ibkrAllocation after a " +
+      "user_id-filtered ownership read. Never writes mt5_positions.",
+    writes: [elevated("update", "db")],
+  },
 };
 
 /** The MT5 sync, end to end. TOS-SEC-2 prep promises all of it is elevated. */
