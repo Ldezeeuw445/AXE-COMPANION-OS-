@@ -10,18 +10,17 @@ import { isIbkrMcpEnabled } from "../env";
 import { callIbkrReadTool, openIbkrMcpSession } from "./mcpClient";
 import { accessTokenForAccount } from "./tokens";
 
-const READ_TOOL_CALLS = [
-  "get_account_summary",
-  "get_account_balances",
-  "get_account_positions",
-  "get_portfolio_allocation",
-  "get_orders",
-  "get_trades",
-] as const;
+type ReadToolCall =
+  | "get_account_summary"
+  | "get_account_balances"
+  | "get_account_positions"
+  | "get_portfolio_allocation"
+  | "get_orders"
+  | "get_trades";
 
 async function callOrNull(
   session: Awaited<ReturnType<typeof openIbkrMcpSession>>,
-  name: (typeof READ_TOOL_CALLS)[number],
+  name: ReadToolCall,
 ): Promise<unknown> {
   const allowed = assertIbkrReadTool(name);
   if (!allowed.ok) throw new Error(allowed.reason);
