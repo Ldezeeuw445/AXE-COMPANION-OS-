@@ -280,7 +280,8 @@ export function LandingHero() {
                 src={chart.src}
                 alt={chart.alt}
                 fill
-                priority
+                loading="eager"
+                fetchPriority="high"
                 sizes="(max-width: 999px) 290px, 320px"
               />
             </div>

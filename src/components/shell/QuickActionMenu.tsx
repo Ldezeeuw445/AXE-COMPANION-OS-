@@ -95,7 +95,8 @@ export function QuickActionMenu() {
           width={32}
           height={32}
           className="pointer-events-none h-8 w-8 object-contain"
-          priority
+          loading="eager"
+          fetchPriority="high"
           unoptimized
         />
         {/* Subtle ring when open */}
