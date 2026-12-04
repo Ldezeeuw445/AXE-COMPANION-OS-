@@ -16,6 +16,8 @@ export default defineConfig({
   webServer: {
     // Production server so screenshots never include the Next.js dev "N" badge.
     command: `npx next start -p ${port} -H 127.0.0.1`,
+    // The /marketing/*-probe screens 404 without it (src/lib/marketing/probeRoutes.ts).
+    env: { AXE_PROBE_ROUTES: "1" },
     url: baseURL,
     reuseExistingServer: false,
     timeout: 180_000,
