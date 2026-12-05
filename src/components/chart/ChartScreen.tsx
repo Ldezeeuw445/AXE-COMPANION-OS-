@@ -32,6 +32,9 @@ import {
   Columns2,
   CandlestickChart,
   Shapes,
+  TrendingDown,
+  Zap,
+  AlarmClock,
   Trash2,
   Spline,
   Square,
@@ -1113,6 +1116,9 @@ export function ChartScreen({
           macdDivergence: Boolean(parsed.macdDivergence),
           candlePatterns: Boolean(parsed.candlePatterns),
           chartPatterns: Boolean(parsed.chartPatterns),
+          autoTrendlines: Boolean(parsed.autoTrendlines),
+          trendlineBreaks: Boolean(parsed.trendlineBreaks),
+          ictMacros: Boolean(parsed.ictMacros),
         });
       } else {
         setActiveToolFlags({});
@@ -3559,6 +3565,9 @@ export function ChartScreen({
             macdDivergence: canFullIndicators && activeToolFlags.macdDivergence,
             candlePatterns: canFullIndicators && activeToolFlags.candlePatterns,
             chartPatterns: canFullIndicators && activeToolFlags.chartPatterns,
+            autoTrendlines: canFullIndicators && activeToolFlags.autoTrendlines,
+            trendlineBreaks: canFullIndicators && activeToolFlags.trendlineBreaks,
+            ictMacros: activeToolFlags.ictMacros,
           }}
           bottomAxisHeight={isFullscreen ? 40 : 34}
         />
@@ -3964,6 +3973,9 @@ export function ChartScreen({
             { id: "macdDivergence", label: "MACD Div", icon: Activity, active: Boolean(activeToolFlags.macdDivergence), action: () => toggleToolFlag("macdDivergence") },
             { id: "candlePatterns", label: "Patterns", icon: CandlestickChart, active: Boolean(activeToolFlags.candlePatterns), action: () => toggleToolFlag("candlePatterns") },
             { id: "chartPatterns", label: "Chart Pat.", icon: Shapes, active: Boolean(activeToolFlags.chartPatterns), action: () => toggleToolFlag("chartPatterns") },
+            { id: "autoTrendlines", label: "Trendlines", icon: TrendingDown, active: Boolean(activeToolFlags.autoTrendlines), action: () => toggleToolFlag("autoTrendlines") },
+            { id: "trendlineBreaks", label: "TL Breaks", icon: Zap, active: Boolean(activeToolFlags.trendlineBreaks), action: () => toggleToolFlag("trendlineBreaks") },
+            { id: "ictMacros", label: "Macros", icon: AlarmClock, active: Boolean(activeToolFlags.ictMacros), action: () => toggleToolFlag("ictMacros") },
             // Future projection cursor — toggleable so traders who don't
             // need it can keep the chart frame totally clean. Persisted
             // per-symbol/timeframe via the cursor's own storage key.
@@ -4573,6 +4585,9 @@ export function ChartScreen({
                   { id: "macdDivergence", label: "MACD Div", icon: Activity, active: Boolean(activeToolFlags.macdDivergence), action: () => toggleToolFlag("macdDivergence") },
                   { id: "candlePatterns", label: "Patterns", icon: CandlestickChart, active: Boolean(activeToolFlags.candlePatterns), action: () => toggleToolFlag("candlePatterns") },
                   { id: "chartPatterns", label: "Chart Pat.", icon: Shapes, active: Boolean(activeToolFlags.chartPatterns), action: () => toggleToolFlag("chartPatterns") },
+                  { id: "autoTrendlines", label: "Trendlines", icon: TrendingDown, active: Boolean(activeToolFlags.autoTrendlines), action: () => toggleToolFlag("autoTrendlines") },
+                  { id: "trendlineBreaks", label: "TL Breaks", icon: Zap, active: Boolean(activeToolFlags.trendlineBreaks), action: () => toggleToolFlag("trendlineBreaks") },
+                  { id: "ictMacros", label: "Macros", icon: AlarmClock, active: Boolean(activeToolFlags.ictMacros), action: () => toggleToolFlag("ictMacros") },
                   { id: "futureCursor", label: "Project", icon: MoveHorizontal, active: futureCursorEnabled, action: () => setFutureCursorEnabled((v) => !v) },
                 ].map((item) => {
                   const Icon = item.icon;
