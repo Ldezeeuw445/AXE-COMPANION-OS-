@@ -88,6 +88,9 @@ export const FREE_ROUTE_REASONS: Record<string, string> = {
   "alpaca/provision": "Setting up your own paper account",
   "alpaca/reset": "Resetting your own paper account",
   "wallets": "Wallet connection",
+  "ibkr/connect": "Connecting your own IBKR account (read-only)",
+  "ibkr/disconnect": "Disconnecting your own broker must never be blocked",
+  "ibkr/snapshot": "Refreshing your own IBKR account data (read-only)",
 
   // Reading the app's own state.
   "alerts/[id]": "Editing an alert you already own",
