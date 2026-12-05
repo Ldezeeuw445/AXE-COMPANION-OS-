@@ -269,8 +269,11 @@ body {
   filter: brightness(0.92);
 }
 
-/* ─── Linear-style card — matte black surface ─── */
-.tos-linear-card {
+/* ─── Linear-style card — matte black surface ───
+   Shared card surface. Companion Home (.home-v2 .home-card) uses it too, so
+   Home cards look like every other card in the app. */
+.tos-linear-card,
+.home-v2 .home-card {
   position: relative;
   border-radius: 0.875rem;
   border: 1px solid rgba(255, 255, 255, 0.07);
@@ -281,7 +284,8 @@ body {
   transition: background 0.25s ease, transform 0.12s ease, filter 0.12s ease;
 }
 
-.tos-linear-card:hover {
+.tos-linear-card:hover,
+.home-v2 .home-card:hover {
   background: linear-gradient(180deg, #121218 0%, #070709 100%);
   border-color: rgba(255, 255, 255, 0.09);
 }
