@@ -1,0 +1,514 @@
+{
+  "pivots": [
+    {
+      "index": 9,
+      "price": 2671.71,
+      "high": false
+    },
+    {
+      "index": 15,
+      "price": 2682.66,
+      "high": true
+    },
+    {
+      "index": 26,
+      "price": 2665.72,
+      "high": false
+    },
+    {
+      "index": 38,
+      "price": 2696.1,
+      "high": true
+    },
+    {
+      "index": 53,
+      "price": 2675.21,
+      "high": false
+    },
+    {
+      "index": 58,
+      "price": 2687.59,
+      "high": true
+    },
+    {
+      "index": 74,
+      "price": 2674.1,
+      "high": false
+    },
+    {
+      "index": 82,
+      "price": 2703.32,
+      "high": true
+    },
+    {
+      "index": 97,
+      "price": 2684.73,
+      "high": false
+    },
+    {
+      "index": 112,
+      "price": 2728.13,
+      "high": true
+    },
+    {
+      "index": 124,
+      "price": 2711.28,
+      "high": false
+    },
+    {
+      "index": 131,
+      "price": 2721.76,
+      "high": true
+    },
+    {
+      "index": 140,
+      "price": 2712.24,
+      "high": false
+    },
+    {
+      "index": 153,
+      "price": 2742.82,
+      "high": true
+    },
+    {
+      "index": 158,
+      "price": 2735.68,
+      "high": false
+    },
+    {
+      "index": 160,
+      "price": 2746.1,
+      "high": true
+    },
+    {
+      "index": 169,
+      "price": 2725.25,
+      "high": false
+    },
+    {
+      "index": 179,
+      "price": 2739.05,
+      "high": true
+    },
+    {
+      "index": 183,
+      "price": 2728.18,
+      "high": false
+    },
+    {
+      "index": 186,
+      "price": 2751.27,
+      "high": true
+    },
+    {
+      "index": 192,
+      "price": 2740.41,
+      "high": false
+    },
+    {
+      "index": 205,
+      "price": 2752.77,
+      "high": true
+    },
+    {
+      "index": 211,
+      "price": 2731.02,
+      "high": false
+    },
+    {
+      "index": 212,
+      "price": 2740.98,
+      "high": true
+    },
+    {
+      "index": 221,
+      "price": 2736.18,
+      "high": false
+    },
+    {
+      "index": 228,
+      "price": 2765.24,
+      "high": true
+    },
+    {
+      "index": 248,
+      "price": 2743.54,
+      "high": false
+    },
+    {
+      "index": 253,
+      "price": 2753.42,
+      "high": true
+    },
+    {
+      "index": 259,
+      "price": 2748.02,
+      "high": false
+    },
+    {
+      "index": 279,
+      "price": 2784.34,
+      "high": true
+    },
+    {
+      "index": 292,
+      "price": 2765.15,
+      "high": false
+    },
+    {
+      "index": 300,
+      "price": 2795.88,
+      "high": true
+    },
+    {
+      "index": 309,
+      "price": 2786.26,
+      "high": false
+    },
+    {
+      "index": 326,
+      "price": 2810.35,
+      "high": true
+    }
+  ],
+  "patterns": [
+    {
+      "kind": "head_shoulders",
+      "label": "Head & Shoulders",
+      "short": "H&S",
+      "bullish": false,
+      "start": 15,
+      "end": 70,
+      "points": [
+        {
+          "index": 15,
+          "price": 2682.66
+        },
+        {
+          "index": 26,
+          "price": 2665.72
+        },
+        {
+          "index": 38,
+          "price": 2696.1
+        },
+        {
+          "index": 53,
+          "price": 2675.21
+        },
+        {
+          "index": 58,
+          "price": 2687.59
+        }
+      ],
+      "upper": null,
+      "lower": null,
+      "neckline": {
+        "from": {
+          "index": 15,
+          "price": 2661.8537037037036
+        },
+        "to": {
+          "index": 70,
+          "price": 2681.185185185185
+        }
+      },
+      "pole": null,
+      "breakout": {
+        "index": 70,
+        "price": 2679.12
+      },
+      "target": {
+        "from": {
+          "index": 70,
+          "price": 2679.12
+        },
+        "price": 2652.9577777777777,
+        "height": 26.162222222222226
+      }
+    },
+    {
+      "kind": "channel_up",
+      "label": "Channel Up",
+      "short": "Ch ↑",
+      "bullish": true,
+      "start": 58,
+      "end": 112,
+      "points": [],
+      "upper": {
+        "from": {
+          "index": 58,
+          "price": 2687.59
+        },
+        "to": {
+          "index": 112,
+          "price": 2722.9825000000005
+        }
+      },
+      "lower": {
+        "from": {
+          "index": 74,
+          "price": 2674.1
+        },
+        "to": {
+          "index": 112,
+          "price": 2691.662608695652
+        }
+      },
+      "neckline": null,
+      "pole": null,
+      "breakout": {
+        "index": 112,
+        "price": 2724.25
+      },
+      "target": {
+        "from": {
+          "index": 112,
+          "price": 2724.25
+        },
+        "price": 2752.6712500000003,
+        "height": 28.421250000000327
+      }
+    },
+    {
+      "kind": "bull_pennant",
+      "label": "Bull Pennant",
+      "short": "Pennant",
+      "bullish": true,
+      "start": 97,
+      "end": 148,
+      "points": [],
+      "upper": {
+        "from": {
+          "index": 112,
+          "price": 2728.13
+        },
+        "to": {
+          "index": 148,
+          "price": 2716.0605263157895
+        }
+      },
+      "lower": {
+        "from": {
+          "index": 124,
+          "price": 2711.28
+        },
+        "to": {
+          "index": 148,
+          "price": 2712.7199999999993
+        }
+      },
+      "neckline": null,
+      "pole": {
+        "from": {
+          "index": 97,
+          "price": 2684.73
+        },
+        "to": {
+          "index": 112,
+          "price": 2728.13
+        }
+      },
+      "breakout": {
+        "index": 148,
+        "price": 2727.44
+      },
+      "target": {
+        "from": {
+          "index": 148,
+          "price": 2727.44
+        },
+        "price": 2770.84,
+        "height": 43.40000000000009
+      }
+    },
+    {
+      "kind": "inverse_head_shoulders",
+      "label": "Inverse H&S",
+      "short": "iH&S",
+      "bullish": true,
+      "start": 158,
+      "end": 185,
+      "points": [
+        {
+          "index": 158,
+          "price": 2735.68
+        },
+        {
+          "index": 160,
+          "price": 2746.1
+        },
+        {
+          "index": 169,
+          "price": 2725.25
+        },
+        {
+          "index": 179,
+          "price": 2739.05
+        },
+        {
+          "index": 183,
+          "price": 2728.18
+        }
+      ],
+      "upper": null,
+      "lower": null,
+      "neckline": {
+        "from": {
+          "index": 158,
+          "price": 2746.842105263158
+        },
+        "to": {
+          "index": 185,
+          "price": 2736.8236842105266
+        }
+      },
+      "pole": null,
+      "breakout": {
+        "index": 185,
+        "price": 2741.14
+      },
+      "target": {
+        "from": {
+          "index": 185,
+          "price": 2741.14
+        },
+        "price": 2758.650526315789,
+        "height": 17.51052631578932
+      }
+    },
+    {
+      "kind": "double_top",
+      "label": "Double Top",
+      "short": "DT",
+      "bullish": false,
+      "start": 186,
+      "end": 206,
+      "points": [
+        {
+          "index": 186,
+          "price": 2751.27
+        },
+        {
+          "index": 192,
+          "price": 2740.41
+        },
+        {
+          "index": 205,
+          "price": 2752.77
+        }
+      ],
+      "upper": null,
+      "lower": null,
+      "neckline": {
+        "from": {
+          "index": 186,
+          "price": 2740.41
+        },
+        "to": {
+          "index": 206,
+          "price": 2740.41
+        }
+      },
+      "pole": null,
+      "breakout": {
+        "index": 206,
+        "price": 2739.17
+      },
+      "target": {
+        "from": {
+          "index": 206,
+          "price": 2739.17
+        },
+        "price": 2728.31,
+        "height": 10.860000000000127
+      }
+    },
+    {
+      "kind": "symmetrical_triangle",
+      "label": "Symmetrical Triangle",
+      "short": "Sym △",
+      "bullish": true,
+      "start": 221,
+      "end": 259,
+      "points": [],
+      "upper": {
+        "from": {
+          "index": 228,
+          "price": 2765.24
+        },
+        "to": {
+          "index": 259,
+          "price": 2750.5832
+        }
+      },
+      "lower": {
+        "from": {
+          "index": 221,
+          "price": 2736.18
+        },
+        "to": {
+          "index": 259,
+          "price": 2746.5385185185187
+        }
+      },
+      "neckline": null,
+      "pole": null,
+      "breakout": {
+        "index": 259,
+        "price": 2762.22
+      },
+      "target": {
+        "from": {
+          "index": 259,
+          "price": 2762.22
+        },
+        "price": 2789.3718518518517,
+        "height": 27.151851851851916
+      }
+    },
+    {
+      "kind": "rising_wedge",
+      "label": "Rising Wedge",
+      "short": "R Wedge",
+      "bullish": false,
+      "start": 279,
+      "end": 313,
+      "points": [],
+      "upper": {
+        "from": {
+          "index": 279,
+          "price": 2784.34
+        },
+        "to": {
+          "index": 313,
+          "price": 2803.023809523809
+        }
+      },
+      "lower": {
+        "from": {
+          "index": 292,
+          "price": 2765.15
+        },
+        "to": {
+          "index": 313,
+          "price": 2791.2270588235297
+        }
+      },
+      "neckline": null,
+      "pole": null,
+      "breakout": {
+        "index": 313,
+        "price": 2789.6
+      },
+      "target": {
+        "from": {
+          "index": 313,
+          "price": 2789.6
+        },
+        "price": 2763.2661904761903,
+        "height": 26.333809523809578
+      }
+    }
+  ]
+}
