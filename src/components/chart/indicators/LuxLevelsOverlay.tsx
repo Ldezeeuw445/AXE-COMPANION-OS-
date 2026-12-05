@@ -15,6 +15,7 @@ import {
   type SessionWindow,
   type VwapBands,
 } from "@/lib/chart/ta/sessions";
+import { layoutLabels } from "@/lib/chart/ta/labelLayout";
 
 /**
  * Batches 1–2 (liquidity & ranges, sessions & VWAP σ) in the LuxAlgo look
@@ -244,13 +245,17 @@ export function buildLuxGeometry(data: LuxData | null, handle: ChartCanvasHandle
 }
 
 const FONT = "ui-monospace, SFMono-Regular, Menlo, monospace";
+const PILL_H = 13;
+const pillW = (label: string) => label.length * 5.8 + 10;
+
+type PillSpec = { key: string; x: number; y: number; label: string; color: string; anchor: "end" | "start"; priority: number };
 
 function Pill({ x, y, label, color, bg, anchor = "end" }: { x: number; y: number; label: string; color: string; bg: string; anchor?: "end" | "start" }) {
-  const w = label.length * 5.8 + 10;
+  const w = pillW(label);
   const left = anchor === "end" ? x - w : x;
   return (
     <g>
-      <rect x={left} y={y - 6.5} width={w} height={13} rx={2.5} fill={bg} stroke={color} strokeWidth={1} />
+      <rect x={left} y={y - 6.5} width={w} height={PILL_H} rx={2.5} fill={bg} stroke={color} strokeWidth={1} />
       <text x={left + w / 2} y={y + 3.2} textAnchor="middle" fontFamily={FONT} fontSize="9.5" fontWeight="700" fill={color}>
         {label}
       </text>
@@ -258,10 +263,41 @@ function Pill({ x, y, label, color, bg, anchor = "end" }: { x: number; y: number
   );
 }
 
-export function LuxLevelsOverlay({ geom, plotRight, colors }: { geom: LuxGeometry; plotRight: number; colors: LuxColors }) {
+/**
+ * Collision avoidance (shared `layoutLabels`, same rules as Trading OS): an
+ * overlapping pill stacks one row up / down or hides. Right-rail level pills
+ * win over session / killzone names; sweep "$" marks are fixed obstacles.
+ */
+function placePills(pills: PillSpec[], fixed: Array<{ x: number; y: number; w: number; h: number }>, height: number): PillSpec[] {
+  if (pills.length < 2) return pills;
+  const boxes = [
+    ...fixed.map((b) => ({ ...b, priority: 100, fixed: true })),
+    ...pills.map((p) => {
+      const w = pillW(p.label);
+      return { x: p.anchor === "end" ? p.x - w : p.x, y: p.y - PILL_H / 2, w, h: PILL_H, priority: p.priority };
+    }),
+  ];
+  const placed = layoutLabels(boxes, { top: 0, bottom: height });
+  const out: PillSpec[] = [];
+  pills.forEach((p, i) => {
+    const r = placed[fixed.length + i];
+    if (!r.hidden) out.push(r.moved ? { ...p, y: r.y + PILL_H / 2 } : p);
+  });
+  return out;
+}
+
+export function LuxLevelsOverlay({ geom, plotRight, plotBottom, colors }: { geom: LuxGeometry; plotRight: number; plotBottom?: number; colors: LuxColors }) {
   if (geom.levels.length === 0 && geom.sweeps.length === 0 && geom.boxes.length === 0 && !geom.vwap) return null;
   const pillX = plotRight - 4;
   const v = geom.vwap;
+  const pills: PillSpec[] = [];
+  for (const b of geom.boxes) {
+    pills.push({ key: `p-${b.key}`, x: b.x0, y: b.killzone ? b.yBot + 9 : b.yTop - 9, label: b.label, color: `rgba(${b.rgb},0.9)`, anchor: "start", priority: b.killzone ? 1 : 2 });
+  }
+  if (v && v.lastY != null) pills.push({ key: "p-vwap", x: pillX, y: v.lastY, label: "VWAP", color: colors.vwap, anchor: "end", priority: 5 });
+  for (const l of geom.levels) if (l.label) pills.push({ key: `p-${l.key}`, x: pillX, y: l.y, label: l.label, color: l.color, anchor: "end", priority: 4 });
+  const sweepMarks = geom.sweeps.map((s) => ({ x: s.x1 - 5.5, y: (s.bullish ? s.wickY + 12 : s.wickY - 12) - 6.5, w: 11, h: PILL_H }));
+  const shown = placePills(pills, sweepMarks, plotBottom ?? Infinity);
   return (
     <g>
       <defs>
@@ -283,7 +319,6 @@ export function LuxLevelsOverlay({ geom, plotRight, colors }: { geom: LuxGeometr
             <rect x={b.x0} y={b.yTop} width={w} height={h} fill={`rgba(${b.rgb},${b.killzone ? 0.13 : 0.06})`} />
             <line x1={b.x0} x2={b.x0 + w} y1={b.yTop} y2={b.yTop} stroke={color} strokeWidth={1} strokeDasharray="3 3" />
             <line x1={b.x0} x2={b.x0 + w} y1={b.yBot} y2={b.yBot} stroke={color} strokeWidth={1} strokeDasharray="3 3" />
-            <Pill x={b.x0} y={b.killzone ? b.yBot + 9 : b.yTop - 9} label={b.label} color={color} bg={colors.pillBg} anchor="start" />
           </g>
         );
       })}
@@ -296,7 +331,6 @@ export function LuxLevelsOverlay({ geom, plotRight, colors }: { geom: LuxGeometr
           <path d={v.u1} fill="none" stroke={colors.vwap} strokeOpacity={0.6} strokeWidth={1} strokeDasharray="4 4" />
           <path d={v.d1} fill="none" stroke={colors.vwap} strokeOpacity={0.6} strokeWidth={1} strokeDasharray="4 4" />
           <path d={v.line} fill="none" stroke={colors.vwap} strokeWidth={1.5} />
-          {v.lastY != null ? <Pill x={pillX} y={v.lastY} label="VWAP" color={colors.vwap} bg={colors.pillBg} /> : null}
         </g>
       ) : null}
       {geom.levels.map((l) => {
@@ -307,7 +341,6 @@ export function LuxLevelsOverlay({ geom, plotRight, colors }: { geom: LuxGeometr
               <rect x={x0} y={Math.min(l.y, l.zoneY)} width={Math.max(0, plotRight - x0)} height={Math.abs(l.zoneY - l.y)} fill={`url(#lux-g-${l.key})`} />
             ) : null}
             <line x1={x0} x2={plotRight} y1={l.y} y2={l.y} stroke={l.color} strokeWidth={1} strokeDasharray={l.dashed ? "4 3" : undefined} />
-            {l.label ? <Pill x={pillX} y={l.y} label={l.label} color={l.color} bg={colors.pillBg} /> : null}
           </g>
         );
       })}
@@ -318,13 +351,16 @@ export function LuxLevelsOverlay({ geom, plotRight, colors }: { geom: LuxGeometr
           <g key={s.key}>
             <line x1={s.x0} x2={s.x1} y1={s.y} y2={s.y} stroke={color} strokeWidth={1} strokeDasharray="2 2" />
             <circle cx={s.x1} cy={s.wickY} r={2.4} fill="none" stroke={color} strokeWidth={1} />
-            <rect x={s.x1 - 5.5} y={markY - 6.5} width={11} height={13} rx={2.5} fill={color} />
+            <rect x={s.x1 - 5.5} y={markY - 6.5} width={11} height={PILL_H} rx={2.5} fill={color} />
             <text x={s.x1} y={markY + 3.2} textAnchor="middle" fontFamily={FONT} fontSize="9.5" fontWeight="700" fill={colors.pillBg}>
               $
             </text>
           </g>
         );
       })}
+      {shown.map((p) => (
+        <Pill key={p.key} x={p.x} y={p.y} label={p.label} color={p.color} bg={colors.pillBg} anchor={p.anchor} />
+      ))}
     </g>
   );
 }

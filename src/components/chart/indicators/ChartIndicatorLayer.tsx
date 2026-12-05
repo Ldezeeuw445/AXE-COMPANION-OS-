@@ -599,7 +599,7 @@ export function ChartIndicatorLayer({
             Renders BEFORE PDH/PDL/PDQ in the JSX, which means it sits
             under those lines in z-order — exactly per spec, since SD
             is contextual background and PDH/PDL/PDQ are tactical. */}
-          <LuxLevelsOverlay geom={geometry.lux} plotRight={plotRight} colors={luxColors} />
+          <LuxLevelsOverlay geom={geometry.lux} plotRight={plotRight} plotBottom={plotBottom} colors={luxColors} />
 
           {active.supplyDemand && geometry.supplyDemand ? (
             <SupplyDemandOverlay sd={geometry.supplyDemand} width={plotRight} pal={pal} />
