@@ -216,6 +216,9 @@ const SMC_LABELS: Record<string, string> = {
   killzones: "ICT killzones",
   openingGaps: "Opening gaps (NWOG / NDOG)",
   vwapBands: "VWAP σ bands",
+  rsiDivergence: "RSI divergence",
+  macdDivergence: "MACD divergence",
+  candlePatterns: "Candlestick patterns",
 };
 
 function enabledFlags(raw: string | undefined, labels: Record<string, string>): string[] {

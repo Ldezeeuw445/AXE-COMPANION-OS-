@@ -41,7 +41,7 @@ describe('candlePatterns', () => {
 describe('divergences', () => {
   it('regular bullish: price lower low, oscillator higher low; hidden bearish mirrored', () => {
     const n = 40;
-    const bars = Array.from({ length: n }, (_, i) => c(100, 101, 99, 100));
+    const bars = Array.from({ length: n }, () => c(100, 101, 99, 100));
     const osc: Array<number | null> = Array(n).fill(50);
     // Pivot lows at 10 and 25: price 95 → 93 (lower), osc 20 → 30 (higher).
     bars[10] = c(97, 98, 95, 96);

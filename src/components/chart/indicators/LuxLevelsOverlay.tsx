@@ -16,6 +16,7 @@ import {
   type VwapBands,
 } from "@/lib/chart/ta/sessions";
 import { layoutLabels } from "@/lib/chart/ta/labelLayout";
+import { candlePatterns, macdDivergences, rsiDivergences, type CandlePattern, type Divergence } from "@/lib/chart/ta/patterns";
 
 /**
  * Batches 1–2 (liquidity & ranges, sessions & VWAP σ) in the LuxAlgo look
@@ -39,6 +40,9 @@ export type LuxFlags = {
   killzones?: boolean;
   openingGaps?: boolean;
   vwapBands?: boolean;
+  rsiDivergence?: boolean;
+  macdDivergence?: boolean;
+  candlePatterns?: boolean;
 };
 
 export type LuxColors = {
@@ -72,6 +76,8 @@ export type LuxData = {
   sessions: Array<SessionBox & { rgb: string; killzone: boolean }>;
   gaps: OpeningGap[];
   vwap: VwapBands | null;
+  divergences: Array<{ osc: "RSI" | "MACD"; d: Divergence }>;
+  patterns: CandlePattern[];
 };
 
 type LuxLevel = {
@@ -86,15 +92,17 @@ type LuxLevel = {
 };
 type LuxSweep = { key: string; x0: number; x1: number; y: number; wickY: number; bullish: boolean };
 type LuxBox = { key: string; x0: number; x1: number; yTop: number; yBot: number; label: string; rgb: string; killzone: boolean };
+type LuxDiv = { key: string; x1: number; y1: number; x2: number; y2: number; bullish: boolean; hidden: boolean; label: string };
+type LuxTag = { key: string; x: number; y: number; text: string; bullish: boolean | null; below: boolean };
 type LuxVwap = { line: string; u1: string; d1: string; u2: string; d2: string; fill1: string; fill2: string; lastY: number | null };
 
-export type LuxGeometry = { levels: LuxLevel[]; sweeps: LuxSweep[]; boxes: LuxBox[]; vwap: LuxVwap | null };
+export type LuxGeometry = { levels: LuxLevel[]; sweeps: LuxSweep[]; boxes: LuxBox[]; vwap: LuxVwap | null; divs: LuxDiv[]; tags: LuxTag[] };
 
-export const EMPTY_LUX: LuxGeometry = { levels: [], sweeps: [], boxes: [], vwap: null };
+export const EMPTY_LUX: LuxGeometry = { levels: [], sweeps: [], boxes: [], vwap: null, divs: [], tags: [] };
 const fmt = (p: number) => (Math.abs(p) >= 100 ? p.toFixed(2) : p.toFixed(5).replace(/0+$/, "").replace(/\.$/, ""));
 
 export function anyLuxFlag(f: LuxFlags): boolean {
-  return Boolean(f.sweeps || f.equalHL || f.premiumDiscount || f.pwhl || f.pmhl || f.midnightOpen || f.sessions || f.killzones || f.openingGaps || f.vwapBands);
+  return Boolean(f.sweeps || f.equalHL || f.premiumDiscount || f.pwhl || f.pmhl || f.midnightOpen || f.sessions || f.killzones || f.openingGaps || f.vwapBands || f.rsiDivergence || f.macdDivergence || f.candlePatterns);
 }
 
 export function computeLuxData(candles: readonly RawCandle[], flags: LuxFlags): LuxData | null {
@@ -129,6 +137,11 @@ export function computeLuxData(candles: readonly RawCandle[], flags: LuxFlags): 
     sessions: [...(flags.sessions ? tag(SESSIONS, false) : []), ...(flags.killzones ? tag(KILLZONES, true) : [])],
     gaps: flags.openingGaps ? openingGaps(bars) : [],
     vwap: flags.vwapBands ? vwapBands(bars.map((b, i) => ({ ...b, volume: volumes[i] }))) : null,
+    divergences: [
+      ...(flags.rsiDivergence ? rsiDivergences(bars).map((d) => ({ osc: "RSI" as const, d })) : []),
+      ...(flags.macdDivergence ? macdDivergences(bars).map((d) => ({ osc: "MACD" as const, d })) : []),
+    ],
+    patterns: flags.candlePatterns ? candlePatterns(bars) : [],
   };
 }
 
@@ -241,22 +254,41 @@ export function buildLuxGeometry(data: LuxData | null, handle: ChartCanvasHandle
       lastY: last ? yAt(last.m) : null,
     };
   }
-  return { levels, sweeps, boxes, vwap };
+  const divs: LuxDiv[] = [];
+  for (const { osc, d } of data.divergences) {
+    const x1 = xAt(d.from.index);
+    const x2 = xAt(d.to.index);
+    const y1 = yAt(d.from.price);
+    const y2 = yAt(d.to.price);
+    if (x1 == null || x2 == null || y1 == null || y2 == null) continue;
+    divs.push({ key: `div-${osc}-${d.from.index}-${d.to.index}-${d.bullish}`, x1, y1, x2, y2, bullish: d.bullish, hidden: d.kind === "hidden", label: `${osc} ${d.kind === "hidden" ? "H " : ""}${d.bullish ? "Bull" : "Bear"}` });
+  }
+  const tags: LuxTag[] = [];
+  for (const p of data.patterns) {
+    const x = xAt(p.index);
+    const below = p.bullish !== false;
+    const y = yAt(below ? bars[p.index].low : bars[p.index].high);
+    if (x == null || y == null) continue;
+    tags.push({ key: `cp-${p.index}`, x, y: below ? y + 10 : y - 10, text: p.short, bullish: p.bullish, below });
+  }
+  return { levels, sweeps, boxes, vwap, divs, tags };
 }
 
 const FONT = "ui-monospace, SFMono-Regular, Menlo, monospace";
 const PILL_H = 13;
 const pillW = (label: string) => label.length * 5.8 + 10;
 
-type PillSpec = { key: string; x: number; y: number; label: string; color: string; anchor: "end" | "start"; priority: number };
+type PillSpec = { key: string; x: number; y: number; label: string; color: string; anchor: "end" | "start" | "middle"; priority: number; fixed?: boolean; solid?: boolean };
 
-function Pill({ x, y, label, color, bg, anchor = "end" }: { x: number; y: number; label: string; color: string; bg: string; anchor?: "end" | "start" }) {
+const pillLeft = (x: number, w: number, anchor: "end" | "start" | "middle") => (anchor === "end" ? x - w : anchor === "middle" ? x - w / 2 : x);
+
+function Pill({ x, y, label, color, bg, anchor = "end", solid = false }: { x: number; y: number; label: string; color: string; bg: string; anchor?: "end" | "start" | "middle"; solid?: boolean }) {
   const w = pillW(label);
-  const left = anchor === "end" ? x - w : x;
+  const left = pillLeft(x, w, anchor);
   return (
     <g>
-      <rect x={left} y={y - 6.5} width={w} height={PILL_H} rx={2.5} fill={bg} stroke={color} strokeWidth={1} />
-      <text x={left + w / 2} y={y + 3.2} textAnchor="middle" fontFamily={FONT} fontSize="9.5" fontWeight="700" fill={color}>
+      <rect x={left} y={y - 6.5} width={w} height={PILL_H} rx={2.5} fill={solid ? color : bg} stroke={color} strokeWidth={1} />
+      <text x={left + w / 2} y={y + 3.2} textAnchor="middle" fontFamily={FONT} fontSize="9.5" fontWeight="700" fill={solid ? bg : color}>
         {label}
       </text>
     </g>
@@ -274,7 +306,7 @@ function placePills(pills: PillSpec[], fixed: Array<{ x: number; y: number; w: n
     ...fixed.map((b) => ({ ...b, priority: 100, fixed: true })),
     ...pills.map((p) => {
       const w = pillW(p.label);
-      return { x: p.anchor === "end" ? p.x - w : p.x, y: p.y - PILL_H / 2, w, h: PILL_H, priority: p.priority };
+      return { x: pillLeft(p.x, w, p.anchor), y: p.y - PILL_H / 2, w, h: PILL_H, priority: p.fixed ? 100 + p.priority : p.priority, fixed: p.fixed };
     }),
   ];
   const placed = layoutLabels(boxes, { top: 0, bottom: height });
@@ -287,7 +319,7 @@ function placePills(pills: PillSpec[], fixed: Array<{ x: number; y: number; w: n
 }
 
 export function LuxLevelsOverlay({ geom, plotRight, plotBottom, colors }: { geom: LuxGeometry; plotRight: number; plotBottom?: number; colors: LuxColors }) {
-  if (geom.levels.length === 0 && geom.sweeps.length === 0 && geom.boxes.length === 0 && !geom.vwap) return null;
+  if (geom.levels.length === 0 && geom.sweeps.length === 0 && geom.boxes.length === 0 && !geom.vwap && geom.divs.length === 0 && geom.tags.length === 0) return null;
   const pillX = plotRight - 4;
   const v = geom.vwap;
   const pills: PillSpec[] = [];
@@ -296,6 +328,12 @@ export function LuxLevelsOverlay({ geom, plotRight, plotBottom, colors }: { geom
   }
   if (v && v.lastY != null) pills.push({ key: "p-vwap", x: pillX, y: v.lastY, label: "VWAP", color: colors.vwap, anchor: "end", priority: 5 });
   for (const l of geom.levels) if (l.label) pills.push({ key: `p-${l.key}`, x: pillX, y: l.y, label: l.label, color: l.color, anchor: "end", priority: 4 });
+  for (const d of geom.divs) {
+    pills.push({ key: `p-${d.key}`, x: d.x2, y: d.bullish ? d.y2 + 12 : d.y2 - 12, label: d.label, color: d.bullish ? colors.bull : colors.bear, anchor: "middle", priority: 3, fixed: true, solid: true });
+  }
+  for (const t of geom.tags) {
+    pills.push({ key: `p-${t.key}`, x: t.x, y: t.y, label: t.text, color: t.bullish == null ? colors.eq : t.bullish ? colors.bull : colors.bear, anchor: "middle", priority: 2, fixed: true, solid: true });
+  }
   const sweepMarks = geom.sweeps.map((s) => ({ x: s.x1 - 5.5, y: (s.bullish ? s.wickY + 12 : s.wickY - 12) - 6.5, w: 11, h: PILL_H }));
   const shown = placePills(pills, sweepMarks, plotBottom ?? Infinity);
   return (
@@ -358,8 +396,18 @@ export function LuxLevelsOverlay({ geom, plotRight, plotBottom, colors }: { geom
           </g>
         );
       })}
+      {geom.divs.map((d) => {
+        const color = d.bullish ? colors.bull : colors.bear;
+        return (
+          <g key={d.key}>
+            <line x1={d.x1} y1={d.y1} x2={d.x2} y2={d.y2} stroke={color} strokeWidth={1.4} strokeDasharray={d.hidden ? "4 3" : undefined} />
+            <circle cx={d.x1} cy={d.y1} r={2} fill={color} />
+            <circle cx={d.x2} cy={d.y2} r={2} fill={color} />
+          </g>
+        );
+      })}
       {shown.map((p) => (
-        <Pill key={p.key} x={p.x} y={p.y} label={p.label} color={p.color} bg={colors.pillBg} anchor={p.anchor} />
+        <Pill key={p.key} x={p.x} y={p.y} label={p.label} color={p.color} bg={colors.pillBg} anchor={p.anchor} solid={p.solid} />
       ))}
     </g>
   );
