@@ -4,6 +4,8 @@
  * `golden.json`, so the two interfaces provably show the same levels.
  */
 import { equalHighsLows, premiumDiscount } from '../liquidity';
+import { layoutLabels } from '../labelLayout';
+import { candlePatterns, macdDivergences, macdLine, rsi, rsiDivergences } from '../patterns';
 import { KILLZONES, SESSIONS, openingGaps, sessionBoxes, vwapBands } from '../sessions';
 import { liquiditySweeps, midnightOpen, previousPeriodLevels, swingPoints, type LevelBar } from '../levels';
 
@@ -32,5 +34,22 @@ export function computeBatch2(candles: readonly ParityCandle[]) {
     openingGaps: openingGaps(bars),
     vwap: vb.vwap.filter((_, i) => i % 10 === 0),
     sd: vb.sd.filter((_, i) => i % 10 === 0),
+  };
+}
+
+/** Batch 3: divergences, candle patterns, RSI / MACD samples, plus a label-layout case. */
+export function computeBatch3(candles: readonly ParityCandle[]) {
+  const bars = candles.map((c) => ({ open: c.open, high: c.high, low: c.low, close: c.close }));
+  const closes = bars.map((b) => b.close);
+  return {
+    rsiDivergences: rsiDivergences(bars),
+    macdDivergences: macdDivergences(bars),
+    patterns: candlePatterns(bars),
+    rsi: rsi(closes).filter((_, i) => i % 10 === 0),
+    macd: macdLine(closes).filter((_, i) => i % 10 === 0),
+    labels: layoutLabels(
+      Array.from({ length: 12 }, (_, i) => ({ x: (i % 3) * 30, y: 100 + (i % 5) * 6, w: 48, h: 13, priority: i % 2, fixed: i === 7 })),
+      { top: 0, bottom: 200 },
+    ),
   };
 }

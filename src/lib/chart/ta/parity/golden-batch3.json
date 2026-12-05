@@ -1,0 +1,550 @@
+{
+  "rsiDivergences": [
+    {
+      "kind": "hidden",
+      "bullish": true,
+      "from": {
+        "index": 123,
+        "price": 2712.45,
+        "value": 52.70668302395792
+      },
+      "to": {
+        "index": 139,
+        "price": 2713.21,
+        "value": 45.2901367554908
+      }
+    },
+    {
+      "kind": "regular",
+      "bullish": true,
+      "from": {
+        "index": 139,
+        "price": 2713.21,
+        "value": 45.2901367554908
+      },
+      "to": {
+        "index": 146,
+        "price": 2712.31,
+        "value": 45.97535634579234
+      }
+    },
+    {
+      "kind": "regular",
+      "bullish": false,
+      "from": {
+        "index": 154,
+        "price": 2740.33,
+        "value": 82.74852009473086
+      },
+      "to": {
+        "index": 160,
+        "price": 2746.1,
+        "value": 81.38157558777708
+      }
+    },
+    {
+      "kind": "hidden",
+      "bullish": true,
+      "from": {
+        "index": 146,
+        "price": 2712.31,
+        "value": 45.97535634579234
+      },
+      "to": {
+        "index": 168,
+        "price": 2726.59,
+        "value": 42.07958782789108
+      }
+    },
+    {
+      "kind": "regular",
+      "bullish": false,
+      "from": {
+        "index": 186,
+        "price": 2751.27,
+        "value": 74.19840258332266
+      },
+      "to": {
+        "index": 204,
+        "price": 2751.34,
+        "value": 72.1501675796449
+      }
+    },
+    {
+      "kind": "hidden",
+      "bullish": true,
+      "from": {
+        "index": 220,
+        "price": 2736.55,
+        "value": 45.01240831728497
+      },
+      "to": {
+        "index": 246,
+        "price": 2746.38,
+        "value": 37.04335127369061
+      }
+    },
+    {
+      "kind": "regular",
+      "bullish": false,
+      "from": {
+        "index": 266,
+        "price": 2778,
+        "value": 77.83543260727569
+      },
+      "to": {
+        "index": 278,
+        "price": 2782.79,
+        "value": 76.68691190775078
+      }
+    },
+    {
+      "kind": "hidden",
+      "bullish": true,
+      "from": {
+        "index": 264,
+        "price": 2764.94,
+        "value": 69.05999506901311
+      },
+      "to": {
+        "index": 292,
+        "price": 2765.15,
+        "value": 34.74010049720428
+      }
+    }
+  ],
+  "macdDivergences": [
+    {
+      "kind": "regular",
+      "bullish": false,
+      "from": {
+        "index": 117,
+        "price": 2724.12,
+        "value": 8.968848908962627
+      },
+      "to": {
+        "index": 160,
+        "price": 2746.1,
+        "value": 6.944051868937095
+      }
+    },
+    {
+      "kind": "regular",
+      "bullish": true,
+      "from": {
+        "index": 175,
+        "price": 2731.06,
+        "value": 0.3036817853139837
+      },
+      "to": {
+        "index": 184,
+        "price": 2728.95,
+        "value": 0.3230622540827426
+      }
+    },
+    {
+      "kind": "hidden",
+      "bullish": true,
+      "from": {
+        "index": 213,
+        "price": 2738.02,
+        "value": -0.8696298445906905
+      },
+      "to": {
+        "index": 253,
+        "price": 2748.37,
+        "value": -0.9963813437234421
+      }
+    },
+    {
+      "kind": "regular",
+      "bullish": false,
+      "from": {
+        "index": 270,
+        "price": 2778.41,
+        "value": 6.665316796279512
+      },
+      "to": {
+        "index": 303,
+        "price": 2793.53,
+        "value": 5.500305429974105
+      }
+    }
+  ],
+  "patterns": [
+    {
+      "index": 275,
+      "name": "Outside Bar",
+      "short": "Out",
+      "bullish": false
+    },
+    {
+      "index": 276,
+      "name": "Bullish Engulfing",
+      "short": "E",
+      "bullish": true
+    },
+    {
+      "index": 277,
+      "name": "Shooting Star",
+      "short": "SS",
+      "bullish": false
+    },
+    {
+      "index": 278,
+      "name": "Outside Bar",
+      "short": "Out",
+      "bullish": true
+    },
+    {
+      "index": 279,
+      "name": "Doji",
+      "short": "D",
+      "bullish": null
+    },
+    {
+      "index": 280,
+      "name": "Inside Bar",
+      "short": "In",
+      "bullish": null
+    },
+    {
+      "index": 281,
+      "name": "Doji",
+      "short": "D",
+      "bullish": null
+    },
+    {
+      "index": 282,
+      "name": "Bearish Engulfing",
+      "short": "E",
+      "bullish": false
+    },
+    {
+      "index": 283,
+      "name": "Hammer",
+      "short": "H",
+      "bullish": true
+    },
+    {
+      "index": 284,
+      "name": "Bearish Engulfing",
+      "short": "E",
+      "bullish": false
+    },
+    {
+      "index": 285,
+      "name": "Bullish Engulfing",
+      "short": "E",
+      "bullish": true
+    },
+    {
+      "index": 287,
+      "name": "Bearish Engulfing",
+      "short": "E",
+      "bullish": false
+    },
+    {
+      "index": 291,
+      "name": "Doji",
+      "short": "D",
+      "bullish": null
+    },
+    {
+      "index": 292,
+      "name": "Bearish Engulfing",
+      "short": "E",
+      "bullish": false
+    },
+    {
+      "index": 293,
+      "name": "Bullish Engulfing",
+      "short": "E",
+      "bullish": true
+    },
+    {
+      "index": 295,
+      "name": "Pin Bar",
+      "short": "PB",
+      "bullish": true
+    },
+    {
+      "index": 298,
+      "name": "Doji",
+      "short": "D",
+      "bullish": null
+    },
+    {
+      "index": 299,
+      "name": "Bullish Engulfing",
+      "short": "E",
+      "bullish": true
+    },
+    {
+      "index": 300,
+      "name": "Doji",
+      "short": "D",
+      "bullish": null
+    },
+    {
+      "index": 301,
+      "name": "Bearish Engulfing",
+      "short": "E",
+      "bullish": false
+    },
+    {
+      "index": 303,
+      "name": "Outside Bar",
+      "short": "Out",
+      "bullish": false
+    },
+    {
+      "index": 305,
+      "name": "Hammer",
+      "short": "H",
+      "bullish": true
+    },
+    {
+      "index": 306,
+      "name": "Hammer",
+      "short": "H",
+      "bullish": true
+    },
+    {
+      "index": 309,
+      "name": "Outside Bar",
+      "short": "Out",
+      "bullish": true
+    },
+    {
+      "index": 310,
+      "name": "Doji",
+      "short": "D",
+      "bullish": null
+    },
+    {
+      "index": 311,
+      "name": "Bearish Engulfing",
+      "short": "E",
+      "bullish": false
+    },
+    {
+      "index": 312,
+      "name": "Bullish Engulfing",
+      "short": "E",
+      "bullish": true
+    },
+    {
+      "index": 313,
+      "name": "Pin Bar",
+      "short": "PB",
+      "bullish": true
+    },
+    {
+      "index": 320,
+      "name": "Pin Bar",
+      "short": "PB",
+      "bullish": true
+    },
+    {
+      "index": 321,
+      "name": "Bullish Engulfing",
+      "short": "E",
+      "bullish": true
+    },
+    {
+      "index": 322,
+      "name": "Doji",
+      "short": "D",
+      "bullish": null
+    },
+    {
+      "index": 323,
+      "name": "Shooting Star",
+      "short": "SS",
+      "bullish": false
+    },
+    {
+      "index": 324,
+      "name": "Bullish Engulfing",
+      "short": "E",
+      "bullish": true
+    },
+    {
+      "index": 325,
+      "name": "Pin Bar",
+      "short": "PB",
+      "bullish": true
+    },
+    {
+      "index": 326,
+      "name": "Bearish Engulfing",
+      "short": "E",
+      "bullish": false
+    },
+    {
+      "index": 330,
+      "name": "Pin Bar",
+      "short": "PB",
+      "bullish": false
+    },
+    {
+      "index": 331,
+      "name": "Bearish Engulfing",
+      "short": "E",
+      "bullish": false
+    },
+    {
+      "index": 332,
+      "name": "Outside Bar",
+      "short": "Out",
+      "bullish": false
+    },
+    {
+      "index": 333,
+      "name": "Bullish Engulfing",
+      "short": "E",
+      "bullish": true
+    },
+    {
+      "index": 335,
+      "name": "Inside Bar",
+      "short": "In",
+      "bullish": null
+    }
+  ],
+  "rsi": [
+    null,
+    null,
+    61.32352746693737,
+    57.79267133340005,
+    83.40854023717932,
+    48.46377973476825,
+    60.75909629811726,
+    42.13144602464346,
+    76.9881771626781,
+    50.40445767918283,
+    52.684625744617875,
+    72.00452086766381,
+    82.6048326811638,
+    58.40027939579247,
+    48.147197002430154,
+    80.67782771768408,
+    81.38157558777708,
+    45.417177811565594,
+    56.236026516459546,
+    61.296294588337986,
+    64.84338978668491,
+    37.26808062499592,
+    45.01240831728497,
+    70.92433235714304,
+    51.917383912051235,
+    41.21861457526768,
+    76.48867813238529,
+    75.07837630325398,
+    72.8223038825127,
+    35.760965631138035,
+    76.87636587005862,
+    63.64164550376276,
+    82.70524737586464,
+    46.952630289045494
+  ],
+  "macd": [
+    null,
+    null,
+    null,
+    -1.9003672093481327,
+    3.8465331893185066,
+    0.8396973663816425,
+    2.0989460007099296,
+    0.4656508171783571,
+    5.200543909978478,
+    1.5307703719927304,
+    -0.1156319031942985,
+    3.7884591955839824,
+    8.659819711774617,
+    3.9157390020445746,
+    0.9592287365567245,
+    3.6445373976662268,
+    6.944051868937095,
+    0.8328878650900151,
+    0.9390344793423537,
+    3.5363732148371128,
+    3.224671237007442,
+    -0.20885762545640318,
+    -0.7593834578401584,
+    5.753820687881216,
+    2.712355296941041,
+    -0.764648407930963,
+    1.4720433747934294,
+    6.665316796279512,
+    5.6379038584382215,
+    0.35636510354470374,
+    4.786916278873832,
+    3.8767711915825203,
+    5.502694698014693,
+    3.2474253689611032
+  ],
+  "labels": [
+    {
+      "y": 85,
+      "hidden": false,
+      "moved": true
+    },
+    {
+      "y": 121,
+      "hidden": false,
+      "moved": true
+    },
+    {
+      "y": 142,
+      "hidden": false,
+      "moved": true
+    },
+    {
+      "y": 103,
+      "hidden": false,
+      "moved": true
+    },
+    {
+      "y": 124,
+      "hidden": true,
+      "moved": false
+    },
+    {
+      "y": 100,
+      "hidden": false,
+      "moved": false
+    },
+    {
+      "y": 106,
+      "hidden": true,
+      "moved": false
+    },
+    {
+      "y": 112,
+      "hidden": true,
+      "moved": false
+    },
+    {
+      "y": 163,
+      "hidden": false,
+      "moved": true
+    },
+    {
+      "y": 139,
+      "hidden": false,
+      "moved": true
+    },
+    {
+      "y": 55,
+      "hidden": false,
+      "moved": true
+    },
+    {
+      "y": 76,
+      "hidden": false,
+      "moved": true
+    }
+  ]
+}

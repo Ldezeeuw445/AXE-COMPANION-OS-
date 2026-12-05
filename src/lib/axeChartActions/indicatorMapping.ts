@@ -21,6 +21,9 @@ export const SMC_FLAG_KEYS = [
   "killzones",
   "openingGaps",
   "vwapBands",
+  "rsiDivergence",
+  "macdDivergence",
+  "candlePatterns",
 ] as const;
 
 export const INDICATOR_FLAG_KEYS = [
@@ -110,6 +113,26 @@ const SMC_ALIASES: Record<string, SmcFlagKey> = {
   "vwap sigma bands": "vwapBands",
   "vwap σ bands": "vwapBands",
   "vwap deviation bands": "vwapBands",
+  "rsi divergence": "rsiDivergence",
+  "rsi divergences": "rsiDivergence",
+  "rsi div": "rsiDivergence",
+  "hidden rsi divergence": "rsiDivergence",
+  "macd divergence": "macdDivergence",
+  "macd divergences": "macdDivergence",
+  "macd div": "macdDivergence",
+  "hidden macd divergence": "macdDivergence",
+  "candlestick patterns": "candlePatterns",
+  "candle patterns": "candlePatterns",
+  patterns: "candlePatterns",
+  engulfing: "candlePatterns",
+  hammer: "candlePatterns",
+  "pin bar": "candlePatterns",
+  "shooting star": "candlePatterns",
+  doji: "candlePatterns",
+  "inside bar": "candlePatterns",
+  "outside bar": "candlePatterns",
+  "morning star": "candlePatterns",
+  "evening star": "candlePatterns",
 };
 
 const INDICATOR_ALIASES: Record<string, IndicatorFlagKey> = {

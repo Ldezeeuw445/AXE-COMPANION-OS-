@@ -30,6 +30,7 @@ import {
   Clock,
   Timer,
   Columns2,
+  CandlestickChart,
   Trash2,
   Spline,
   Square,
@@ -132,6 +133,10 @@ import { TextAnnotationLayer } from "@/components/chart/annotations/TextAnnotati
 import { HorizontalLevelAnnotationLayer } from "@/components/chart/annotations/HorizontalLevelAnnotationLayer";
 import { ChartIndicatorLayer } from "@/components/chart/indicators/ChartIndicatorLayer";
 import { IndicatorPane } from "@/components/chart/indicators/IndicatorPane";
+import { DivergencePaneOverlay } from "@/components/chart/indicators/DivergencePaneOverlay";
+
+/** Batch 3: divergence lines on the RSI / MACD panes (same colours as the price-chart lines). */
+const DIVERGENCE_PANE_COLORS = { bull: "rgba(8,153,129,0.95)", bear: "rgba(242,54,69,0.95)", pillBg: "rgba(10,12,16,0.92)" };
 import { PANE_MODES, normalizePaneOrder, paneHeightKey, type PaneMode } from "@/lib/chart/panes";
 import { stackLayout } from "@/lib/chart/stackedTimeframes";
 import { ChartBiasPane } from "./ChartBiasPane";
@@ -1103,6 +1108,9 @@ export function ChartScreen({
           killzones: Boolean(parsed.killzones),
           openingGaps: Boolean(parsed.openingGaps),
           vwapBands: Boolean(parsed.vwapBands),
+          rsiDivergence: Boolean(parsed.rsiDivergence),
+          macdDivergence: Boolean(parsed.macdDivergence),
+          candlePatterns: Boolean(parsed.candlePatterns),
         });
       } else {
         setActiveToolFlags({});
@@ -3545,6 +3553,9 @@ export function ChartScreen({
             killzones: activeToolFlags.killzones,
             openingGaps: activeToolFlags.openingGaps,
             vwapBands: canFullIndicators && activeToolFlags.vwapBands,
+            rsiDivergence: canFullIndicators && activeToolFlags.rsiDivergence,
+            macdDivergence: canFullIndicators && activeToolFlags.macdDivergence,
+            candlePatterns: canFullIndicators && activeToolFlags.candlePatterns,
           }}
           bottomAxisHeight={isFullscreen ? 40 : 34}
         />
@@ -3946,6 +3957,9 @@ export function ChartScreen({
             { id: "killzones", label: "KZ", icon: Timer, active: Boolean(activeToolFlags.killzones), action: () => toggleToolFlag("killzones") },
             { id: "openingGaps", label: "NWOG/NDOG", icon: Columns2, active: Boolean(activeToolFlags.openingGaps), action: () => toggleToolFlag("openingGaps") },
             { id: "vwapBands", label: "VWAP σ", icon: Activity, active: Boolean(activeToolFlags.vwapBands), action: () => toggleToolFlag("vwapBands") },
+            { id: "rsiDivergence", label: "RSI Div", icon: TrendingUp, active: Boolean(activeToolFlags.rsiDivergence), action: () => toggleToolFlag("rsiDivergence") },
+            { id: "macdDivergence", label: "MACD Div", icon: Activity, active: Boolean(activeToolFlags.macdDivergence), action: () => toggleToolFlag("macdDivergence") },
+            { id: "candlePatterns", label: "Patterns", icon: CandlestickChart, active: Boolean(activeToolFlags.candlePatterns), action: () => toggleToolFlag("candlePatterns") },
             // Future projection cursor — toggleable so traders who don't
             // need it can keep the chart frame totally clean. Persisted
             // per-symbol/timeframe via the cursor's own storage key.
@@ -4551,6 +4565,9 @@ export function ChartScreen({
                   { id: "killzones", label: "KZ", icon: Timer, active: Boolean(activeToolFlags.killzones), action: () => toggleToolFlag("killzones") },
                   { id: "openingGaps", label: "NWOG/NDOG", icon: Columns2, active: Boolean(activeToolFlags.openingGaps), action: () => toggleToolFlag("openingGaps") },
                   { id: "vwapBands", label: "VWAP σ", icon: Activity, active: Boolean(activeToolFlags.vwapBands), action: () => toggleToolFlag("vwapBands") },
+                  { id: "rsiDivergence", label: "RSI Div", icon: TrendingUp, active: Boolean(activeToolFlags.rsiDivergence), action: () => toggleToolFlag("rsiDivergence") },
+                  { id: "macdDivergence", label: "MACD Div", icon: Activity, active: Boolean(activeToolFlags.macdDivergence), action: () => toggleToolFlag("macdDivergence") },
+                  { id: "candlePatterns", label: "Patterns", icon: CandlestickChart, active: Boolean(activeToolFlags.candlePatterns), action: () => toggleToolFlag("candlePatterns") },
                   { id: "futureCursor", label: "Project", icon: MoveHorizontal, active: futureCursorEnabled, action: () => setFutureCursorEnabled((v) => !v) },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -5114,6 +5131,9 @@ export function ChartScreen({
             onMoveDown={multiPane && idx < enabledPanesList.length - 1 ? () => movePaneInOrder(mode, 1) : undefined}
           >
             <IndicatorPane mode={mode} candles={liveCandles} canvasRef={canvasRef} theme={chartTheme} />
+            {canFullIndicators && ((mode === "rsi" && activeToolFlags.rsiDivergence) || (mode === "macd" && activeToolFlags.macdDivergence)) ? (
+              <DivergencePaneOverlay mode={mode} candles={liveCandles} canvasRef={canvasRef} colors={DIVERGENCE_PANE_COLORS} />
+            ) : null}
           </ResizablePane>
         ));
       })()
