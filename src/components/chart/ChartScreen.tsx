@@ -31,6 +31,7 @@ import {
   Timer,
   Columns2,
   CandlestickChart,
+  Shapes,
   Trash2,
   Spline,
   Square,
@@ -1111,6 +1112,7 @@ export function ChartScreen({
           rsiDivergence: Boolean(parsed.rsiDivergence),
           macdDivergence: Boolean(parsed.macdDivergence),
           candlePatterns: Boolean(parsed.candlePatterns),
+          chartPatterns: Boolean(parsed.chartPatterns),
         });
       } else {
         setActiveToolFlags({});
@@ -3556,6 +3558,7 @@ export function ChartScreen({
             rsiDivergence: canFullIndicators && activeToolFlags.rsiDivergence,
             macdDivergence: canFullIndicators && activeToolFlags.macdDivergence,
             candlePatterns: canFullIndicators && activeToolFlags.candlePatterns,
+            chartPatterns: canFullIndicators && activeToolFlags.chartPatterns,
           }}
           bottomAxisHeight={isFullscreen ? 40 : 34}
         />
@@ -3960,6 +3963,7 @@ export function ChartScreen({
             { id: "rsiDivergence", label: "RSI Div", icon: TrendingUp, active: Boolean(activeToolFlags.rsiDivergence), action: () => toggleToolFlag("rsiDivergence") },
             { id: "macdDivergence", label: "MACD Div", icon: Activity, active: Boolean(activeToolFlags.macdDivergence), action: () => toggleToolFlag("macdDivergence") },
             { id: "candlePatterns", label: "Patterns", icon: CandlestickChart, active: Boolean(activeToolFlags.candlePatterns), action: () => toggleToolFlag("candlePatterns") },
+            { id: "chartPatterns", label: "Chart Pat.", icon: Shapes, active: Boolean(activeToolFlags.chartPatterns), action: () => toggleToolFlag("chartPatterns") },
             // Future projection cursor — toggleable so traders who don't
             // need it can keep the chart frame totally clean. Persisted
             // per-symbol/timeframe via the cursor's own storage key.
@@ -4568,6 +4572,7 @@ export function ChartScreen({
                   { id: "rsiDivergence", label: "RSI Div", icon: TrendingUp, active: Boolean(activeToolFlags.rsiDivergence), action: () => toggleToolFlag("rsiDivergence") },
                   { id: "macdDivergence", label: "MACD Div", icon: Activity, active: Boolean(activeToolFlags.macdDivergence), action: () => toggleToolFlag("macdDivergence") },
                   { id: "candlePatterns", label: "Patterns", icon: CandlestickChart, active: Boolean(activeToolFlags.candlePatterns), action: () => toggleToolFlag("candlePatterns") },
+                  { id: "chartPatterns", label: "Chart Pat.", icon: Shapes, active: Boolean(activeToolFlags.chartPatterns), action: () => toggleToolFlag("chartPatterns") },
                   { id: "futureCursor", label: "Project", icon: MoveHorizontal, active: futureCursorEnabled, action: () => setFutureCursorEnabled((v) => !v) },
                 ].map((item) => {
                   const Icon = item.icon;

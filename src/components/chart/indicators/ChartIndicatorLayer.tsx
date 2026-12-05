@@ -85,6 +85,8 @@ type Props = {
     macdDivergence?: boolean;
     /** Candlestick pattern tags. */
     candlePatterns?: boolean;
+    /** Batch 4: chart patterns (double top/bottom, H&S, triangles, wedges, channels, flags). */
+    chartPatterns?: boolean;
   };
   /**
    * How many of the most recent bullish + bearish order blocks to render.
@@ -331,10 +333,10 @@ export function ChartIndicatorLayer({
   const pal = useMemo(() => overlayPalette(isDark), [isDark]);
   const sessionZone = useMemo(() => resolveSessionZone(brokerTimezone), [brokerTimezone]);
   const luxColors = useMemo<LuxColors>(() => luxPalette(pal, isDark), [pal, isDark]);
-  const { sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen, sessions, killzones, openingGaps, vwapBands, rsiDivergence, macdDivergence, candlePatterns } = active;
+  const { sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen, sessions, killzones, openingGaps, vwapBands, rsiDivergence, macdDivergence, candlePatterns, chartPatterns } = active;
   const luxFlags = useMemo(
-    () => ({ sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen, sessions, killzones, openingGaps, vwapBands, rsiDivergence, macdDivergence, candlePatterns }),
-    [sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen, sessions, killzones, openingGaps, vwapBands, rsiDivergence, macdDivergence, candlePatterns],
+    () => ({ sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen, sessions, killzones, openingGaps, vwapBands, rsiDivergence, macdDivergence, candlePatterns, chartPatterns }),
+    [sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen, sessions, killzones, openingGaps, vwapBands, rsiDivergence, macdDivergence, candlePatterns, chartPatterns],
   );
   // Shared TA maths once per candle set; the geometry memo below only maps it to pixels.
   const luxData = useMemo(() => computeLuxData(candles, luxFlags), [candles, luxFlags]);

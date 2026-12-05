@@ -219,6 +219,7 @@ const SMC_LABELS: Record<string, string> = {
   rsiDivergence: "RSI divergence",
   macdDivergence: "MACD divergence",
   candlePatterns: "Candlestick patterns",
+  chartPatterns: "Chart patterns",
 };
 
 function enabledFlags(raw: string | undefined, labels: Record<string, string>): string[] {

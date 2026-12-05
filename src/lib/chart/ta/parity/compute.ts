@@ -4,6 +4,7 @@
  * `golden.json`, so the two interfaces provably show the same levels.
  */
 import { equalHighsLows, premiumDiscount } from '../liquidity';
+import { chartPatterns, zigzagPivots } from '../chartPatterns';
 import { layoutLabels } from '../labelLayout';
 import { candlePatterns, macdDivergences, macdLine, rsi, rsiDivergences } from '../patterns';
 import { KILLZONES, SESSIONS, openingGaps, sessionBoxes, vwapBands } from '../sessions';
@@ -52,4 +53,10 @@ export function computeBatch3(candles: readonly ParityCandle[]) {
       { top: 0, bottom: 200 },
     ),
   };
+}
+
+/** Batch 4: chart patterns (outlines, necklines, breakouts, targets) plus the zigzag pivots they are built on. */
+export function computeBatch4(candles: readonly ParityCandle[]) {
+  const bars = candles.map((c) => ({ high: c.high, low: c.low, close: c.close }));
+  return { pivots: zigzagPivots(bars), patterns: chartPatterns(bars) };
 }
