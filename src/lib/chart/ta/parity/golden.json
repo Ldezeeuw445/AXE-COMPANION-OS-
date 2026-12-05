@@ -1,0 +1,85 @@
+{
+  "equalHighsLows": [
+    {
+      "kind": "EQL",
+      "price": 2712.2749999999996,
+      "touches": [
+        140,
+        148
+      ],
+      "sweptAt": null
+    }
+  ],
+  "premiumDiscount": {
+    "high": 2813.09,
+    "low": 2786.26,
+    "highIndex": 334,
+    "lowIndex": 309,
+    "equilibrium": 2799.675,
+    "leg": "up",
+    "ote": {
+      "from": 2792.00162,
+      "to": 2796.5090600000003
+    },
+    "zone": "premium"
+  },
+  "sweeps": [
+    {
+      "index": 272,
+      "price": 2779.58,
+      "bullish": false,
+      "swingIndex": 268,
+      "swingPrice": 2778.43
+    },
+    {
+      "index": 259,
+      "price": 2748.02,
+      "bullish": true,
+      "swingIndex": 255,
+      "swingPrice": 2748.36
+    },
+    {
+      "index": 239,
+      "price": 2753.94,
+      "bullish": true,
+      "swingIndex": 235,
+      "swingPrice": 2755.47
+    },
+    {
+      "index": 231,
+      "price": 2757.63,
+      "bullish": true,
+      "swingIndex": 227,
+      "swingPrice": 2759.12
+    },
+    {
+      "index": 162,
+      "price": 2745.34,
+      "bullish": false,
+      "swingIndex": 153,
+      "swingPrice": 2742.82
+    },
+    {
+      "index": 138,
+      "price": 2714.3,
+      "bullish": true,
+      "swingIndex": 131,
+      "swingPrice": 2714.38
+    }
+  ],
+  "previousWeek": {
+    "high": 2784.34,
+    "low": 2725.25,
+    "label": "W"
+  },
+  "previousMonth": null,
+  "previousDay": {
+    "high": 2795.88,
+    "low": 2765.15,
+    "label": "D"
+  },
+  "midnightOpen": {
+    "index": 316,
+    "price": 2791.28
+  }
+}

@@ -14,6 +14,7 @@ import {
   type IndicatorMathCandle,
 } from "@/lib/chart/indicatorMath";
 import { resolveSessionZone, sessionDayKey } from "@/lib/chart/sessionDay";
+import { LuxLevelsOverlay, buildLuxGeometry, type LuxColors, type LuxGeometry } from "./LuxLevelsOverlay";
 
 /**
 /**
@@ -61,6 +62,16 @@ type Props = {
      * H/L so band edges and fib 0%/100% line up exactly.
      */
     supplyDemand?: boolean;
+    /** Batch 1 (shared with Trading OS via `@/lib/chart/ta`). */
+    sweeps?: boolean;
+    equalHL?: boolean;
+    premiumDiscount?: boolean;
+    /** Previous week high / low. */
+    pwhl?: boolean;
+    /** Previous month high / low. */
+    pmhl?: boolean;
+    /** New York midnight open (ICT). */
+    midnightOpen?: boolean;
   };
   /**
    * How many of the most recent bullish + bearish order blocks to render.
@@ -271,6 +282,23 @@ function overlayPalette(dark: boolean) {
 
 type OverlayPalette = ReturnType<typeof overlayPalette>;
 
+/** Colours for the batch-1 lux levels, matching Trading OS's level overlay. */
+function luxPalette(pal: OverlayPalette, dark: boolean): LuxColors {
+  return {
+    bull: pal.structBullLine,
+    bear: pal.structBearLine,
+    bullFill: dark ? "rgba(8,153,129,0.22)" : "rgba(0,90,70,0.20)",
+    bearFill: dark ? "rgba(242,54,69,0.22)" : "rgba(150,18,25,0.20)",
+    eq: pal.eqLabel,
+    ote: pal.sessionOpenStroke,
+    oteFill: dark ? "rgba(250,204,21,0.16)" : "rgba(160,110,0,0.16)",
+    week: pal.pocStroke,
+    month: pal.pdqStroke,
+    open: pal.sessionOpenStroke,
+    pillBg: dark ? "rgba(10,12,16,0.92)" : "rgba(250,250,247,0.95)",
+  };
+}
+
 export function ChartIndicatorLayer({
   candles,
   canvasRef,
@@ -288,6 +316,12 @@ export function ChartIndicatorLayer({
 }: Props) {
   const pal = useMemo(() => overlayPalette(isDark), [isDark]);
   const sessionZone = useMemo(() => resolveSessionZone(brokerTimezone), [brokerTimezone]);
+  const luxColors = useMemo<LuxColors>(() => luxPalette(pal, isDark), [pal, isDark]);
+  const { sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen } = active;
+  const luxFlags = useMemo(
+    () => ({ sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen }),
+    [sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen],
+  );
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasHandle = useChartCanvasHandle(canvasRef);
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
@@ -349,6 +383,7 @@ export function ChartIndicatorLayer({
         swingPointLevels: [] as SwingPointLevel[],
         swingFailures: [] as StructureArrow[],
         supplyDemand: null as SupplyDemandGeom | null,
+        lux: { levels: [], sweeps: [] } as LuxGeometry,
         totalChartVolume: 0,
       };
     }
@@ -446,6 +481,7 @@ export function ChartIndicatorLayer({
     const sessionOpen = buildSessionOpenLevel(visibleWithTime, handle, sessionZone);
     const swingPointLevels = buildSwingPointLevels(visibleWithTime, handle, futureExtensionX);
     const supplyDemand = buildSupplyDemandBands(visibleWithTime, handle);
+    const lux = buildLuxGeometry(visibleWithTime, handle, luxFlags, luxColors);
     // Total tickVolume across the visible window — used as the
     // denominator for OB volume-percent labels ("1.082K (13%)").
     // Considers the last 200 bars to keep the % responsive on long
@@ -498,13 +534,14 @@ export function ChartIndicatorLayer({
       swingPointLevels,
       swingFailures: structureOverlay.swingFailures,
       supplyDemand,
+      lux,
       totalChartVolume,
     };
     // `sessionZone` belongs here: switching accounts can change the broker's
     // trading day, and without it VWAP and the previous-day levels would keep
     // the previous account's boundary until something else happened to
     // invalidate the memo.
-  }, [candles, canvasHandle, size.h, size.w, plotRight, version, futureProjectionX, orderBlockCount, inverseFvgCount, fvgCount, projectionCount, maPeriod, maType, pal, sessionZone]);
+  }, [candles, canvasHandle, size.h, size.w, plotRight, version, futureProjectionX, orderBlockCount, inverseFvgCount, fvgCount, projectionCount, maPeriod, maType, pal, sessionZone, luxFlags, luxColors]);
 
   return (
     <div ref={hostRef} className="pointer-events-none absolute inset-0 z-[22]" aria-hidden>
@@ -551,6 +588,8 @@ export function ChartIndicatorLayer({
             Renders BEFORE PDH/PDL/PDQ in the JSX, which means it sits
             under those lines in z-order — exactly per spec, since SD
             is contextual background and PDH/PDL/PDQ are tactical. */}
+          <LuxLevelsOverlay geom={geometry.lux} plotRight={plotRight} colors={luxColors} />
+
           {active.supplyDemand && geometry.supplyDemand ? (
             <SupplyDemandOverlay sd={geometry.supplyDemand} width={plotRight} pal={pal} />
           ) : null}

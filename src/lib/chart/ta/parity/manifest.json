@@ -1,0 +1,10 @@
+{
+  "note": "Shared TA batch 1 — Trading OS packages/trading-core/src/ta ↔ AXE Companion src/lib/chart/ta (byte-identical).",
+  "files": {
+    "../liquidity.ts": "58e61b48758b8583907c8256bb044d047d9fed49e83e3da10bc6f36dcb2a6a43",
+    "../levels.ts": "f3791c8d2cd4a5c20c78abc36bcb3af2c925c156e35f4108d1c1a9240df8088c",
+    "compute.ts": "344cd7fab18a2eaeddb67dfe2a89fa2df83b2823ff31607931d49b0556e37924",
+    "candles.json": "f8568f026a1da322ef8ca282fae213640cbc56652f8fa636e213f043f3a8c80b",
+    "golden.json": "ea6b54c6d7c7285cc03b82557881938776bf3bd1e85b81187aafdb8df88fb973"
+  }
+}

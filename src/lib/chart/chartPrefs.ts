@@ -206,6 +206,12 @@ const SMC_LABELS: Record<string, string> = {
   sessionOpen: "Session open",
   swingPoints: "Swing points",
   supplyDemand: "Supply / demand",
+  sweeps: "Liquidity sweeps",
+  equalHL: "Equal highs / lows",
+  premiumDiscount: "Premium / discount",
+  pwhl: "Previous week high / low",
+  pmhl: "Previous month high / low",
+  midnightOpen: "NY midnight open",
 };
 
 function enabledFlags(raw: string | undefined, labels: Record<string, string>): string[] {

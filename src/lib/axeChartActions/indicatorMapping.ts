@@ -11,6 +11,12 @@ export const SMC_FLAG_KEYS = [
   "sessionOpen",
   "swingPoints",
   "supplyDemand",
+  "sweeps",
+  "equalHL",
+  "premiumDiscount",
+  "pwhl",
+  "pmhl",
+  "midnightOpen",
 ] as const;
 
 export const INDICATOR_FLAG_KEYS = [
@@ -57,6 +63,28 @@ const SMC_ALIASES: Record<string, SmcFlagKey> = {
   "supply/demand": "supplyDemand",
   sd: "supplyDemand",
   "s/d": "supplyDemand",
+  sweeps: "sweeps",
+  "liquidity sweeps": "sweeps",
+  "liquidity sweep": "sweeps",
+  liquidity: "sweeps",
+  eqh: "equalHL",
+  eql: "equalHL",
+  "equal highs": "equalHL",
+  "equal lows": "equalHL",
+  "equal highs lows": "equalHL",
+  "premium discount": "premiumDiscount",
+  "premium/discount": "premiumDiscount",
+  ote: "premiumDiscount",
+  pwh: "pwhl",
+  pwl: "pwhl",
+  "previous week high": "pwhl",
+  "previous week low": "pwhl",
+  pmh: "pmhl",
+  pml: "pmhl",
+  "previous month high": "pmhl",
+  "previous month low": "pmhl",
+  "midnight open": "midnightOpen",
+  "ny midnight open": "midnightOpen",
 };
 
 const INDICATOR_ALIASES: Record<string, IndicatorFlagKey> = {
