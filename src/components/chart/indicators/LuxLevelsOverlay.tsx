@@ -1,15 +1,30 @@
 "use client";
 
 import type { ChartCanvasHandle } from "@/components/chart/ChartCanvas";
-import { equalHighsLows, premiumDiscount } from "@/lib/chart/ta/liquidity";
+import { equalHighsLows, premiumDiscount, type EqualLevel, type DealingRange } from "@/lib/chart/ta/liquidity";
 import { liquiditySweeps, midnightOpen, previousPeriodLevels, swingPoints, type LevelBar } from "@/lib/chart/ta/levels";
+import {
+  GAP_RGB,
+  KILLZONES,
+  SESSIONS,
+  openingGaps,
+  sessionBoxes,
+  vwapBands,
+  type OpeningGap,
+  type SessionBox,
+  type SessionWindow,
+  type VwapBands,
+} from "@/lib/chart/ta/sessions";
 
 /**
- * Batch-1 liquidity & range levels in the LuxAlgo look Trading OS uses: a
- * faded zone where there is one, a thin line from the anchor bar to the right
- * edge and a bordered pill on the right rail. The numbers come from the shared
- * `@/lib/chart/ta` modules, which are byte-identical to Trading OS's
- * `packages/trading-core/src/ta` (pinned by `ta/parity/taParity.test.ts`).
+ * Batches 1–2 (liquidity & ranges, sessions & VWAP σ) in the LuxAlgo look
+ * Trading OS uses: faded zones, thin lines from the anchor bar, bordered pills
+ * on the right rail, session / killzone boxes and VWAP σ bands. The numbers
+ * come from the shared `@/lib/chart/ta` modules, byte-identical to Trading
+ * OS's `packages/trading-core/src/ta` (pinned by `ta/parity/taParity.test.ts`).
+ *
+ * `computeLuxData` runs once per candle set; `buildLuxGeometry` only maps it
+ * to pixels, so panning does not redo the maths.
  */
 
 export type LuxFlags = {
@@ -19,6 +34,10 @@ export type LuxFlags = {
   pwhl?: boolean;
   pmhl?: boolean;
   midnightOpen?: boolean;
+  sessions?: boolean;
+  killzones?: boolean;
+  openingGaps?: boolean;
+  vwapBands?: boolean;
 };
 
 export type LuxColors = {
@@ -32,7 +51,26 @@ export type LuxColors = {
   week: string;
   month: string;
   open: string;
+  vwap: string;
   pillBg: string;
+};
+
+type RawCandle = { time: string; open: number | string; high: number | string; low: number | string; close: number | string; tickVolume?: number | string | null; volume?: number | string | null };
+
+export type LuxData = {
+  /** Chart time (seconds) per bar. */
+  times: number[];
+  bars: LevelBar[];
+  flags: LuxFlags;
+  sweeps: ReturnType<typeof liquiditySweeps>;
+  equal: EqualLevel[];
+  range: DealingRange | null;
+  week: ReturnType<typeof previousPeriodLevels>;
+  month: ReturnType<typeof previousPeriodLevels>;
+  midnight: ReturnType<typeof midnightOpen>;
+  sessions: Array<SessionBox & { rgb: string; killzone: boolean }>;
+  gaps: OpeningGap[];
+  vwap: VwapBands | null;
 };
 
 type LuxLevel = {
@@ -42,35 +80,63 @@ type LuxLevel = {
   label: string;
   color: string;
   dashed?: boolean;
-  /** Optional zone (y of the far edge) with its fill colour. */
   zoneY?: number;
   zoneFill?: string;
 };
-
 type LuxSweep = { key: string; x0: number; x1: number; y: number; wickY: number; bullish: boolean };
+type LuxBox = { key: string; x0: number; x1: number; yTop: number; yBot: number; label: string; rgb: string; killzone: boolean };
+type LuxVwap = { line: string; u1: string; d1: string; u2: string; d2: string; fill1: string; fill2: string; lastY: number | null };
 
-export type LuxGeometry = { levels: LuxLevel[]; sweeps: LuxSweep[] };
+export type LuxGeometry = { levels: LuxLevel[]; sweeps: LuxSweep[]; boxes: LuxBox[]; vwap: LuxVwap | null };
 
-const EMPTY: LuxGeometry = { levels: [], sweeps: [] };
+export const EMPTY_LUX: LuxGeometry = { levels: [], sweeps: [], boxes: [], vwap: null };
 const fmt = (p: number) => (Math.abs(p) >= 100 ? p.toFixed(2) : p.toFixed(5).replace(/0+$/, "").replace(/\.$/, ""));
 
-export function anyLuxFlag(flags: LuxFlags): boolean {
-  return Boolean(flags.sweeps || flags.equalHL || flags.premiumDiscount || flags.pwhl || flags.pmhl || flags.midnightOpen);
+export function anyLuxFlag(f: LuxFlags): boolean {
+  return Boolean(f.sweeps || f.equalHL || f.premiumDiscount || f.pwhl || f.pmhl || f.midnightOpen || f.sessions || f.killzones || f.openingGaps || f.vwapBands);
 }
 
-/** `candles[i].time` is in seconds (chart time). */
-export function buildLuxGeometry(
-  candles: ReadonlyArray<{ time: number; open: number; high: number; low: number; close: number }>,
-  handle: ChartCanvasHandle,
-  flags: LuxFlags,
-  colors: LuxColors,
-): LuxGeometry {
-  if (!anyLuxFlag(flags) || candles.length < 3) return EMPTY;
-  const bars: LevelBar[] = candles.map((c) => ({ timestamp: c.time * 1000, open: c.open, high: c.high, low: c.low, close: c.close }));
-  const xAt = (i: number) => handle.timeToCoordinate(candles[Math.max(0, Math.min(candles.length - 1, i))].time);
+export function computeLuxData(candles: readonly RawCandle[], flags: LuxFlags): LuxData | null {
+  if (!anyLuxFlag(flags)) return null;
+  const bars: LevelBar[] = [];
+  const times: number[] = [];
+  const volumes: Array<number | null> = [];
+  for (const c of candles) {
+    const ms = Date.parse(c.time);
+    const bar = { timestamp: ms, open: Number(c.open), high: Number(c.high), low: Number(c.low), close: Number(c.close) };
+    if (!Number.isFinite(ms) || ![bar.high, bar.low, bar.close].every(Number.isFinite)) continue;
+    bars.push(bar);
+    times.push(Math.floor(ms / 1000));
+    const v = Number(c.tickVolume ?? c.volume ?? NaN);
+    volumes.push(Number.isFinite(v) ? v : null);
+  }
+  if (bars.length < 3) return null;
+  const tag = (windows: readonly SessionWindow[], killzone: boolean) => {
+    const rgb = new Map(windows.map((w) => [w.name, w.rgb]));
+    return sessionBoxes(bars, windows).map((b) => ({ ...b, rgb: rgb.get(b.name) ?? "34,211,238", killzone }));
+  };
+  return {
+    times,
+    bars,
+    flags,
+    sweeps: flags.sweeps ? liquiditySweeps(bars, swingPoints(bars, 3)) : [],
+    equal: flags.equalHL ? equalHighsLows(bars).filter((l) => l.sweptAt == null) : [],
+    range: flags.premiumDiscount ? premiumDiscount(bars) : null,
+    week: flags.pwhl ? previousPeriodLevels(bars, "week") : null,
+    month: flags.pmhl ? previousPeriodLevels(bars, "month") : null,
+    midnight: flags.midnightOpen ? midnightOpen(bars) : null,
+    sessions: [...(flags.sessions ? tag(SESSIONS, false) : []), ...(flags.killzones ? tag(KILLZONES, true) : [])],
+    gaps: flags.openingGaps ? openingGaps(bars) : [],
+    vwap: flags.vwapBands ? vwapBands(bars.map((b, i) => ({ ...b, volume: volumes[i] }))) : null,
+  };
+}
+
+export function buildLuxGeometry(data: LuxData | null, handle: ChartCanvasHandle, colors: LuxColors): LuxGeometry {
+  if (!data) return EMPTY_LUX;
+  const { times, bars } = data;
+  const xAt = (i: number) => handle.timeToCoordinate(times[Math.max(0, Math.min(times.length - 1, i))]);
   const yAt = (p: number) => handle.priceToCoordinate(p);
   const levels: LuxLevel[] = [];
-  const sweeps: LuxSweep[] = [];
   const push = (key: string, index: number, price: number, label: string, color: string, extra: Partial<LuxLevel> = {}) => {
     const y = yAt(price);
     if (y == null) return;
@@ -83,59 +149,105 @@ export function buildLuxGeometry(
     levels.push({ key, x0: xAt(index) ?? 0, y, label, color, zoneY, zoneFill: fill, dashed });
   };
 
-  if (flags.pmhl) {
-    const m = previousPeriodLevels(bars, "month");
-    if (m) {
-      push("pmh", 0, m.high, `P${m.label}H`, colors.month);
-      push("pml", 0, m.low, `P${m.label}L`, colors.month);
+  if (data.month) {
+    push("pmh", 0, data.month.high, `P${data.month.label}H`, colors.month);
+    push("pml", 0, data.month.low, `P${data.month.label}L`, colors.month);
+  }
+  if (data.week) {
+    push("pwh", 0, data.week.high, `P${data.week.label}H`, colors.week);
+    push("pwl", 0, data.week.low, `P${data.week.label}L`, colors.week);
+  }
+  const r = data.range;
+  if (r) {
+    const span = r.high - r.low;
+    const x0 = Math.min(r.highIndex, r.lowIndex);
+    zone("premium", x0, r.high - span * 0.05, r.high, "Premium", colors.bear, colors.bearFill);
+    push("eq", x0, r.equilibrium, `EQ ${fmt(r.equilibrium)}`, colors.eq, { dashed: true });
+    zone("ote", x0, Math.min(r.ote.from, r.ote.to), Math.max(r.ote.from, r.ote.to), "OTE", colors.ote, colors.oteFill, true);
+    zone("discount", x0, r.low + span * 0.05, r.low, "Discount", colors.bull, colors.bullFill);
+  }
+  for (const lvl of data.equal) {
+    push(`${lvl.kind}-${lvl.touches[0]}`, lvl.touches[0], lvl.price, `${lvl.kind} ×${lvl.touches.length}`, lvl.kind === "EQH" ? colors.bear : colors.bull, { dashed: true });
+  }
+  if (data.midnight) push("midnight", data.midnight.index, data.midnight.price, `NY 00:00 ${fmt(data.midnight.price)}`, colors.open, { dashed: true });
+  for (const g of data.gaps) {
+    const c = GAP_RGB[g.kind];
+    zone(`gap-${g.kind}-${g.index}`, g.index, g.bottom, g.top, `${g.kind} ${fmt(g.ce)}`, `rgba(${c},0.95)`, `rgba(${c},0.2)`);
+    push(`gapce-${g.kind}-${g.index}`, g.index, g.ce, "", `rgba(${c},0.75)`, { dashed: true });
+  }
+
+  const sweeps: LuxSweep[] = [];
+  for (const s of data.sweeps) {
+    const x0 = xAt(s.swingIndex);
+    const x1 = xAt(s.index);
+    const y = yAt(s.swingPrice);
+    const wickY = yAt(s.price);
+    if (x0 == null || x1 == null || y == null || wickY == null) continue;
+    sweeps.push({ key: `sw-${s.index}-${s.swingIndex}`, x0, x1, y, wickY, bullish: s.bullish });
+  }
+
+  const boxes: LuxBox[] = [];
+  for (const b of data.sessions) {
+    const x0 = xAt(b.startIndex);
+    const x1 = xAt(b.endIndex);
+    const yTop = yAt(b.high);
+    const yBot = yAt(b.low);
+    if (x0 == null || x1 == null || yTop == null || yBot == null) continue;
+    boxes.push({ key: `${b.killzone ? "kz" : "ses"}-${b.name}-${b.startIndex}`, x0, x1, yTop, yBot, label: b.killzone ? `${b.name} KZ` : b.name, rgb: b.rgb, killzone: b.killzone });
+  }
+
+  let vwap: LuxVwap | null = null;
+  if (data.vwap) {
+    const { vwap: vw, sd } = data.vwap;
+    const segs: Array<Array<{ x: number; m: number; s: number }>> = [];
+    let seg: Array<{ x: number; m: number; s: number }> = [];
+    for (let i = 0; i < bars.length; i++) {
+      const m = vw[i];
+      const s = sd[i];
+      // σ is exactly 0 on a session's first bar: start a new segment (LuxAlgo-style break).
+      if (s === 0 && seg.length) {
+        segs.push(seg);
+        seg = [];
+      }
+      if (m == null || s == null) continue;
+      const x = xAt(i);
+      if (x == null) continue;
+      seg.push({ x, m, s });
     }
+    if (seg.length) segs.push(seg);
+    const path = (k: number) =>
+      segs
+        .map((pts) => pts.map((p, j) => `${j ? "L" : "M"}${p.x.toFixed(1)},${(yAt(p.m + k * p.s) ?? 0).toFixed(1)}`).join(""))
+        .join("");
+    const area = (a: number, b: number) =>
+      segs
+        .filter((pts) => pts.length > 1)
+        .map((pts) => {
+          const top = pts.map((p, j) => `${j ? "L" : "M"}${p.x.toFixed(1)},${(yAt(p.m + a * p.s) ?? 0).toFixed(1)}`).join("");
+          const bot = [...pts].reverse().map((p) => `L${p.x.toFixed(1)},${(yAt(p.m + b * p.s) ?? 0).toFixed(1)}`).join("");
+          return `${top}${bot}Z`;
+        })
+        .join("");
+    const last = segs.at(-1)?.at(-1);
+    vwap = {
+      line: path(0),
+      u1: path(1),
+      d1: path(-1),
+      u2: path(2),
+      d2: path(-2),
+      fill1: area(1, -1),
+      fill2: `${area(2, 1)}${area(-1, -2)}`,
+      lastY: last ? yAt(last.m) : null,
+    };
   }
-  if (flags.pwhl) {
-    const w = previousPeriodLevels(bars, "week");
-    if (w) {
-      push("pwh", 0, w.high, `P${w.label}H`, colors.week);
-      push("pwl", 0, w.low, `P${w.label}L`, colors.week);
-    }
-  }
-  if (flags.premiumDiscount) {
-    const r = premiumDiscount(bars);
-    if (r) {
-      const span = r.high - r.low;
-      const x0 = Math.min(r.highIndex, r.lowIndex);
-      zone("premium", x0, r.high - span * 0.05, r.high, "Premium", colors.bear, colors.bearFill);
-      push("eq", x0, r.equilibrium, `EQ ${fmt(r.equilibrium)}`, colors.eq, { dashed: true });
-      zone("ote", x0, Math.min(r.ote.from, r.ote.to), Math.max(r.ote.from, r.ote.to), "OTE", colors.ote, colors.oteFill, true);
-      zone("discount", x0, r.low + span * 0.05, r.low, "Discount", colors.bull, colors.bullFill);
-    }
-  }
-  if (flags.equalHL) {
-    for (const lvl of equalHighsLows(bars)) {
-      if (lvl.sweptAt != null) continue;
-      push(`${lvl.kind}-${lvl.touches[0]}`, lvl.touches[0], lvl.price, `${lvl.kind} ×${lvl.touches.length}`, lvl.kind === "EQH" ? colors.bear : colors.bull, { dashed: true });
-    }
-  }
-  if (flags.midnightOpen) {
-    const mo = midnightOpen(bars);
-    if (mo) push("midnight", mo.index, mo.price, `NY 00:00 ${fmt(mo.price)}`, colors.open, { dashed: true });
-  }
-  if (flags.sweeps) {
-    for (const s of liquiditySweeps(bars, swingPoints(bars, 3))) {
-      const x0 = xAt(s.swingIndex);
-      const x1 = xAt(s.index);
-      const y = yAt(s.swingPrice);
-      const wickY = yAt(s.price);
-      if (x0 == null || x1 == null || y == null || wickY == null) continue;
-      sweeps.push({ key: `sw-${s.index}-${s.swingIndex}`, x0, x1, y, wickY, bullish: s.bullish });
-    }
-  }
-  return { levels, sweeps };
+  return { levels, sweeps, boxes, vwap };
 }
 
 const FONT = "ui-monospace, SFMono-Regular, Menlo, monospace";
 
-function Pill({ x, y, label, color, bg, anchor = "end" }: { x: number; y: number; label: string; color: string; bg: string; anchor?: "end" | "middle" }) {
+function Pill({ x, y, label, color, bg, anchor = "end" }: { x: number; y: number; label: string; color: string; bg: string; anchor?: "end" | "start" }) {
   const w = label.length * 5.8 + 10;
-  const left = anchor === "end" ? x - w : x - w / 2;
+  const left = anchor === "end" ? x - w : x;
   return (
     <g>
       <rect x={left} y={y - 6.5} width={w} height={13} rx={2.5} fill={bg} stroke={color} strokeWidth={1} />
@@ -147,8 +259,9 @@ function Pill({ x, y, label, color, bg, anchor = "end" }: { x: number; y: number
 }
 
 export function LuxLevelsOverlay({ geom, plotRight, colors }: { geom: LuxGeometry; plotRight: number; colors: LuxColors }) {
-  if (geom.levels.length === 0 && geom.sweeps.length === 0) return null;
+  if (geom.levels.length === 0 && geom.sweeps.length === 0 && geom.boxes.length === 0 && !geom.vwap) return null;
   const pillX = plotRight - 4;
+  const v = geom.vwap;
   return (
     <g>
       <defs>
@@ -161,6 +274,31 @@ export function LuxLevelsOverlay({ geom, plotRight, colors }: { geom: LuxGeometr
           ) : null,
         )}
       </defs>
+      {geom.boxes.map((b) => {
+        const color = `rgba(${b.rgb},0.9)`;
+        const w = Math.max(1, b.x1 - b.x0);
+        const h = Math.max(1, b.yBot - b.yTop);
+        return (
+          <g key={b.key}>
+            <rect x={b.x0} y={b.yTop} width={w} height={h} fill={`rgba(${b.rgb},${b.killzone ? 0.13 : 0.06})`} />
+            <line x1={b.x0} x2={b.x0 + w} y1={b.yTop} y2={b.yTop} stroke={color} strokeWidth={1} strokeDasharray="3 3" />
+            <line x1={b.x0} x2={b.x0 + w} y1={b.yBot} y2={b.yBot} stroke={color} strokeWidth={1} strokeDasharray="3 3" />
+            <Pill x={b.x0} y={b.killzone ? b.yBot + 9 : b.yTop - 9} label={b.label} color={color} bg={colors.pillBg} anchor="start" />
+          </g>
+        );
+      })}
+      {v ? (
+        <g>
+          <path d={v.fill2} fill={colors.vwap} fillOpacity={0.05} />
+          <path d={v.fill1} fill={colors.vwap} fillOpacity={0.09} />
+          <path d={v.u2} fill="none" stroke={colors.vwap} strokeOpacity={0.4} strokeWidth={1} strokeDasharray="1 3" />
+          <path d={v.d2} fill="none" stroke={colors.vwap} strokeOpacity={0.4} strokeWidth={1} strokeDasharray="1 3" />
+          <path d={v.u1} fill="none" stroke={colors.vwap} strokeOpacity={0.6} strokeWidth={1} strokeDasharray="4 4" />
+          <path d={v.d1} fill="none" stroke={colors.vwap} strokeOpacity={0.6} strokeWidth={1} strokeDasharray="4 4" />
+          <path d={v.line} fill="none" stroke={colors.vwap} strokeWidth={1.5} />
+          {v.lastY != null ? <Pill x={pillX} y={v.lastY} label="VWAP" color={colors.vwap} bg={colors.pillBg} /> : null}
+        </g>
+      ) : null}
       {geom.levels.map((l) => {
         const x0 = Math.max(0, Math.min(l.x0, plotRight));
         return (
@@ -169,7 +307,7 @@ export function LuxLevelsOverlay({ geom, plotRight, colors }: { geom: LuxGeometr
               <rect x={x0} y={Math.min(l.y, l.zoneY)} width={Math.max(0, plotRight - x0)} height={Math.abs(l.zoneY - l.y)} fill={`url(#lux-g-${l.key})`} />
             ) : null}
             <line x1={x0} x2={plotRight} y1={l.y} y2={l.y} stroke={l.color} strokeWidth={1} strokeDasharray={l.dashed ? "4 3" : undefined} />
-            <Pill x={pillX} y={l.y} label={l.label} color={l.color} bg={colors.pillBg} />
+            {l.label ? <Pill x={pillX} y={l.y} label={l.label} color={l.color} bg={colors.pillBg} /> : null}
           </g>
         );
       })}

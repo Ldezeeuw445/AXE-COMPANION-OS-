@@ -14,7 +14,7 @@ import {
   type IndicatorMathCandle,
 } from "@/lib/chart/indicatorMath";
 import { resolveSessionZone, sessionDayKey } from "@/lib/chart/sessionDay";
-import { LuxLevelsOverlay, buildLuxGeometry, type LuxColors, type LuxGeometry } from "./LuxLevelsOverlay";
+import { EMPTY_LUX, LuxLevelsOverlay, buildLuxGeometry, computeLuxData, type LuxColors, type LuxGeometry } from "./LuxLevelsOverlay";
 
 /**
 /**
@@ -72,6 +72,14 @@ type Props = {
     pmhl?: boolean;
     /** New York midnight open (ICT). */
     midnightOpen?: boolean;
+    /** Batch 2: Asia / London / New York session boxes. */
+    sessions?: boolean;
+    /** ICT killzones (Asia, London, NY AM, NY Lunch, NY PM). */
+    killzones?: boolean;
+    /** New Week / New Day Opening Gaps. */
+    openingGaps?: boolean;
+    /** Session VWAP with ±1σ / ±2σ bands. */
+    vwapBands?: boolean;
   };
   /**
    * How many of the most recent bullish + bearish order blocks to render.
@@ -293,6 +301,7 @@ function luxPalette(pal: OverlayPalette, dark: boolean): LuxColors {
     ote: pal.sessionOpenStroke,
     oteFill: dark ? "rgba(250,204,21,0.16)" : "rgba(160,110,0,0.16)",
     week: pal.pocStroke,
+    vwap: pal.vwapLine,
     month: pal.pdqStroke,
     open: pal.sessionOpenStroke,
     pillBg: dark ? "rgba(10,12,16,0.92)" : "rgba(250,250,247,0.95)",
@@ -317,11 +326,13 @@ export function ChartIndicatorLayer({
   const pal = useMemo(() => overlayPalette(isDark), [isDark]);
   const sessionZone = useMemo(() => resolveSessionZone(brokerTimezone), [brokerTimezone]);
   const luxColors = useMemo<LuxColors>(() => luxPalette(pal, isDark), [pal, isDark]);
-  const { sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen } = active;
+  const { sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen, sessions, killzones, openingGaps, vwapBands } = active;
   const luxFlags = useMemo(
-    () => ({ sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen }),
-    [sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen],
+    () => ({ sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen, sessions, killzones, openingGaps, vwapBands }),
+    [sweeps, equalHL, premiumDiscount, pwhl, pmhl, midnightOpen, sessions, killzones, openingGaps, vwapBands],
   );
+  // Shared TA maths once per candle set; the geometry memo below only maps it to pixels.
+  const luxData = useMemo(() => computeLuxData(candles, luxFlags), [candles, luxFlags]);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasHandle = useChartCanvasHandle(canvasRef);
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
@@ -383,7 +394,7 @@ export function ChartIndicatorLayer({
         swingPointLevels: [] as SwingPointLevel[],
         swingFailures: [] as StructureArrow[],
         supplyDemand: null as SupplyDemandGeom | null,
-        lux: { levels: [], sweeps: [] } as LuxGeometry,
+        lux: EMPTY_LUX as LuxGeometry,
         totalChartVolume: 0,
       };
     }
@@ -481,7 +492,7 @@ export function ChartIndicatorLayer({
     const sessionOpen = buildSessionOpenLevel(visibleWithTime, handle, sessionZone);
     const swingPointLevels = buildSwingPointLevels(visibleWithTime, handle, futureExtensionX);
     const supplyDemand = buildSupplyDemandBands(visibleWithTime, handle);
-    const lux = buildLuxGeometry(visibleWithTime, handle, luxFlags, luxColors);
+    const lux = buildLuxGeometry(luxData, handle, luxColors);
     // Total tickVolume across the visible window — used as the
     // denominator for OB volume-percent labels ("1.082K (13%)").
     // Considers the last 200 bars to keep the % responsive on long
@@ -541,7 +552,7 @@ export function ChartIndicatorLayer({
     // trading day, and without it VWAP and the previous-day levels would keep
     // the previous account's boundary until something else happened to
     // invalidate the memo.
-  }, [candles, canvasHandle, size.h, size.w, plotRight, version, futureProjectionX, orderBlockCount, inverseFvgCount, fvgCount, projectionCount, maPeriod, maType, pal, sessionZone, luxFlags, luxColors]);
+  }, [candles, canvasHandle, size.h, size.w, plotRight, version, futureProjectionX, orderBlockCount, inverseFvgCount, fvgCount, projectionCount, maPeriod, maType, pal, sessionZone, luxData, luxColors]);
 
   return (
     <div ref={hostRef} className="pointer-events-none absolute inset-0 z-[22]" aria-hidden>

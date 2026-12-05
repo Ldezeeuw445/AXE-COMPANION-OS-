@@ -27,6 +27,9 @@ import {
   Sparkles,
   Sun,
   Droplets,
+  Clock,
+  Timer,
+  Columns2,
   Trash2,
   Spline,
   Square,
@@ -1096,6 +1099,10 @@ export function ChartScreen({
           pwhl: Boolean(parsed.pwhl),
           pmhl: Boolean(parsed.pmhl),
           midnightOpen: Boolean(parsed.midnightOpen),
+          sessions: Boolean(parsed.sessions),
+          killzones: Boolean(parsed.killzones),
+          openingGaps: Boolean(parsed.openingGaps),
+          vwapBands: Boolean(parsed.vwapBands),
         });
       } else {
         setActiveToolFlags({});
@@ -3534,6 +3541,10 @@ export function ChartScreen({
             pwhl: activeToolFlags.pwhl,
             pmhl: activeToolFlags.pmhl,
             midnightOpen: activeToolFlags.midnightOpen,
+            sessions: activeToolFlags.sessions,
+            killzones: activeToolFlags.killzones,
+            openingGaps: activeToolFlags.openingGaps,
+            vwapBands: canFullIndicators && activeToolFlags.vwapBands,
           }}
           bottomAxisHeight={isFullscreen ? 40 : 34}
         />
@@ -3931,6 +3942,10 @@ export function ChartScreen({
             { id: "pwhl", label: "PWH/L", icon: Maximize2, active: Boolean(activeToolFlags.pwhl), action: () => toggleToolFlag("pwhl") },
             { id: "pmhl", label: "PMH/L", icon: Maximize2, active: Boolean(activeToolFlags.pmhl), action: () => toggleToolFlag("pmhl") },
             { id: "midnightOpen", label: "NY 00:00", icon: Sun, active: Boolean(activeToolFlags.midnightOpen), action: () => toggleToolFlag("midnightOpen") },
+            { id: "sessions", label: "Sessions", icon: Clock, active: Boolean(activeToolFlags.sessions), action: () => toggleToolFlag("sessions") },
+            { id: "killzones", label: "KZ", icon: Timer, active: Boolean(activeToolFlags.killzones), action: () => toggleToolFlag("killzones") },
+            { id: "openingGaps", label: "NWOG/NDOG", icon: Columns2, active: Boolean(activeToolFlags.openingGaps), action: () => toggleToolFlag("openingGaps") },
+            { id: "vwapBands", label: "VWAP σ", icon: Activity, active: Boolean(activeToolFlags.vwapBands), action: () => toggleToolFlag("vwapBands") },
             // Future projection cursor — toggleable so traders who don't
             // need it can keep the chart frame totally clean. Persisted
             // per-symbol/timeframe via the cursor's own storage key.
@@ -4532,6 +4547,10 @@ export function ChartScreen({
                   { id: "pwhl", label: "PWH/L", icon: Maximize2, active: Boolean(activeToolFlags.pwhl), action: () => toggleToolFlag("pwhl") },
                   { id: "pmhl", label: "PMH/L", icon: Maximize2, active: Boolean(activeToolFlags.pmhl), action: () => toggleToolFlag("pmhl") },
                   { id: "midnightOpen", label: "NY 00:00", icon: Sun, active: Boolean(activeToolFlags.midnightOpen), action: () => toggleToolFlag("midnightOpen") },
+                  { id: "sessions", label: "Sessions", icon: Clock, active: Boolean(activeToolFlags.sessions), action: () => toggleToolFlag("sessions") },
+                  { id: "killzones", label: "KZ", icon: Timer, active: Boolean(activeToolFlags.killzones), action: () => toggleToolFlag("killzones") },
+                  { id: "openingGaps", label: "NWOG/NDOG", icon: Columns2, active: Boolean(activeToolFlags.openingGaps), action: () => toggleToolFlag("openingGaps") },
+                  { id: "vwapBands", label: "VWAP σ", icon: Activity, active: Boolean(activeToolFlags.vwapBands), action: () => toggleToolFlag("vwapBands") },
                   { id: "futureCursor", label: "Project", icon: MoveHorizontal, active: futureCursorEnabled, action: () => setFutureCursorEnabled((v) => !v) },
                 ].map((item) => {
                   const Icon = item.icon;
