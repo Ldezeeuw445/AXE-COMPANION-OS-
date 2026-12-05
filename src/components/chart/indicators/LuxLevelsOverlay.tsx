@@ -17,6 +17,7 @@ import {
 } from "@/lib/chart/ta/sessions";
 import { layoutLabels } from "@/lib/chart/ta/labelLayout";
 import { candlePatterns, macdDivergences, rsiDivergences, type CandlePattern, type Divergence } from "@/lib/chart/ta/patterns";
+import { chartPatterns, type ChartPattern } from "@/lib/chart/ta/chartPatterns";
 
 /**
  * Batches 1–2 (liquidity & ranges, sessions & VWAP σ) in the LuxAlgo look
@@ -43,6 +44,7 @@ export type LuxFlags = {
   rsiDivergence?: boolean;
   macdDivergence?: boolean;
   candlePatterns?: boolean;
+  chartPatterns?: boolean;
 };
 
 export type LuxColors = {
@@ -78,6 +80,7 @@ export type LuxData = {
   vwap: VwapBands | null;
   divergences: Array<{ osc: "RSI" | "MACD"; d: Divergence }>;
   patterns: CandlePattern[];
+  chartPatterns: ChartPattern[];
 };
 
 type LuxLevel = {
@@ -94,15 +97,32 @@ type LuxSweep = { key: string; x0: number; x1: number; y: number; wickY: number;
 type LuxBox = { key: string; x0: number; x1: number; yTop: number; yBot: number; label: string; rgb: string; killzone: boolean };
 type LuxDiv = { key: string; x1: number; y1: number; x2: number; y2: number; bullish: boolean; hidden: boolean; label: string };
 type LuxTag = { key: string; x: number; y: number; text: string; bullish: boolean | null; below: boolean };
+/** Chart pattern geometry (batch 4), same pieces as Trading OS's `tosLuxChartPattern` template. */
+type LuxSeg = { x1: number; y1: number; x2: number; y2: number };
+type LuxChartPattern = {
+  key: string;
+  bullish: boolean;
+  label: string;
+  poly: Array<{ x: number; y: number }>;
+  upper: LuxSeg | null;
+  lower: LuxSeg | null;
+  fill: string | null;
+  neck: LuxSeg | null;
+  pole: LuxSeg | null;
+  breakout: { x: number; y: number } | null;
+  target: { x: number; y: number; w: number; h: number; ty: number } | null;
+  labelX: number;
+  labelY: number;
+};
 type LuxVwap = { line: string; u1: string; d1: string; u2: string; d2: string; fill1: string; fill2: string; lastY: number | null };
 
-export type LuxGeometry = { levels: LuxLevel[]; sweeps: LuxSweep[]; boxes: LuxBox[]; vwap: LuxVwap | null; divs: LuxDiv[]; tags: LuxTag[] };
+export type LuxGeometry = { levels: LuxLevel[]; sweeps: LuxSweep[]; boxes: LuxBox[]; vwap: LuxVwap | null; divs: LuxDiv[]; tags: LuxTag[]; charts: LuxChartPattern[] };
 
-export const EMPTY_LUX: LuxGeometry = { levels: [], sweeps: [], boxes: [], vwap: null, divs: [], tags: [] };
+export const EMPTY_LUX: LuxGeometry = { levels: [], sweeps: [], boxes: [], vwap: null, divs: [], tags: [], charts: [] };
 const fmt = (p: number) => (Math.abs(p) >= 100 ? p.toFixed(2) : p.toFixed(5).replace(/0+$/, "").replace(/\.$/, ""));
 
 export function anyLuxFlag(f: LuxFlags): boolean {
-  return Boolean(f.sweeps || f.equalHL || f.premiumDiscount || f.pwhl || f.pmhl || f.midnightOpen || f.sessions || f.killzones || f.openingGaps || f.vwapBands || f.rsiDivergence || f.macdDivergence || f.candlePatterns);
+  return Boolean(f.sweeps || f.equalHL || f.premiumDiscount || f.pwhl || f.pmhl || f.midnightOpen || f.sessions || f.killzones || f.openingGaps || f.vwapBands || f.rsiDivergence || f.macdDivergence || f.candlePatterns || f.chartPatterns);
 }
 
 export function computeLuxData(candles: readonly RawCandle[], flags: LuxFlags): LuxData | null {
@@ -142,6 +162,7 @@ export function computeLuxData(candles: readonly RawCandle[], flags: LuxFlags): 
       ...(flags.macdDivergence ? macdDivergences(bars).map((d) => ({ osc: "MACD" as const, d })) : []),
     ],
     patterns: flags.candlePatterns ? candlePatterns(bars) : [],
+    chartPatterns: flags.chartPatterns ? chartPatterns(bars) : [],
   };
 }
 
@@ -271,7 +292,49 @@ export function buildLuxGeometry(data: LuxData | null, handle: ChartCanvasHandle
     if (x == null || y == null) continue;
     tags.push({ key: `cp-${p.index}`, x, y: below ? y + 10 : y - 10, text: p.short, bullish: p.bullish, below });
   }
-  return { levels, sweeps, boxes, vwap, divs, tags };
+  const charts: LuxChartPattern[] = [];
+  for (const p of data.chartPatterns) {
+    const P = (q: { index: number; price: number }) => {
+      const x = xAt(q.index);
+      const y = yAt(q.price);
+      return x == null || y == null ? null : { x, y };
+    };
+    const seg = (l: { from: { index: number; price: number }; to: { index: number; price: number } } | null): LuxSeg | null => {
+      const a = l && P(l.from);
+      const b = l && P(l.to);
+      return a && b ? { x1: a.x, y1: a.y, x2: b.x, y2: b.y } : null;
+    };
+    const poly = p.points.map(P).filter((c): c is { x: number; y: number } => c != null);
+    const upper = seg(p.upper);
+    const lower = seg(p.lower);
+    const fill = upper && lower ? `${upper.x1},${upper.y1} ${upper.x2},${upper.y2} ${lower.x2},${lower.y2} ${lower.x1},${lower.y1}` : null;
+    const breakout = p.breakout ? P(p.breakout) : null;
+    // Target box: from the breakout (or pattern end) forward ~1/3 of the pattern, to the target price (min 36 px wide).
+    const span = Math.max(6, Math.round((p.end - p.start) / 3));
+    const t0 = P(p.target.from);
+    const t1 = P({ index: p.target.from.index + span, price: p.target.price });
+    const target = t0 && t1 ? { x: t0.x, y: Math.min(t0.y, t1.y), w: Math.max(36, t1.x - t0.x), h: Math.max(1, Math.abs(t1.y - t0.y)), ty: t1.y } : null;
+    const prices = [...p.points, p.upper?.from, p.upper?.to, p.lower?.from, p.lower?.to].filter((q): q is { index: number; price: number } => q != null).map((q) => q.price);
+    const mid = Math.round((p.start + (p.breakout ? p.breakout.index : p.end)) / 2);
+    const lab = P({ index: mid, price: p.bullish ? Math.min(...prices) : Math.max(...prices) });
+    if (!lab) continue;
+    charts.push({
+      key: `chp-${p.kind}-${p.start}-${p.end}`,
+      bullish: p.bullish,
+      label: p.label,
+      poly,
+      upper,
+      lower,
+      fill,
+      neck: seg(p.neckline),
+      pole: seg(p.pole),
+      breakout,
+      target,
+      labelX: lab.x,
+      labelY: lab.y + (p.bullish ? 12 : -12),
+    });
+  }
+  return { levels, sweeps, boxes, vwap, divs, tags, charts };
 }
 
 const FONT = "ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -319,7 +382,7 @@ function placePills(pills: PillSpec[], fixed: Array<{ x: number; y: number; w: n
 }
 
 export function LuxLevelsOverlay({ geom, plotRight, plotBottom, colors }: { geom: LuxGeometry; plotRight: number; plotBottom?: number; colors: LuxColors }) {
-  if (geom.levels.length === 0 && geom.sweeps.length === 0 && geom.boxes.length === 0 && !geom.vwap && geom.divs.length === 0 && geom.tags.length === 0) return null;
+  if (geom.levels.length === 0 && geom.sweeps.length === 0 && geom.boxes.length === 0 && !geom.vwap && geom.divs.length === 0 && geom.tags.length === 0 && geom.charts.length === 0) return null;
   const pillX = plotRight - 4;
   const v = geom.vwap;
   const pills: PillSpec[] = [];
@@ -333,6 +396,9 @@ export function LuxLevelsOverlay({ geom, plotRight, plotBottom, colors }: { geom
   }
   for (const t of geom.tags) {
     pills.push({ key: `p-${t.key}`, x: t.x, y: t.y, label: t.text, color: t.bullish == null ? colors.eq : t.bullish ? colors.bull : colors.bear, anchor: "middle", priority: 2, fixed: true, solid: true });
+  }
+  for (const c of geom.charts) {
+    pills.push({ key: `p-${c.key}`, x: c.labelX, y: c.labelY, label: c.label, color: c.bullish ? colors.bull : colors.bear, anchor: "middle", priority: 3, fixed: true, solid: true });
   }
   const sweepMarks = geom.sweeps.map((s) => ({ x: s.x1 - 5.5, y: (s.bullish ? s.wickY + 12 : s.wickY - 12) - 6.5, w: 11, h: PILL_H }));
   const shown = placePills(pills, sweepMarks, plotBottom ?? Infinity);
@@ -393,6 +459,46 @@ export function LuxLevelsOverlay({ geom, plotRight, plotBottom, colors }: { geom
             <text x={s.x1} y={markY + 3.2} textAnchor="middle" fontFamily={FONT} fontSize="9.5" fontWeight="700" fill={colors.pillBg}>
               $
             </text>
+          </g>
+        );
+      })}
+      {geom.charts.map((c) => {
+        const color = c.bullish ? colors.bull : colors.bear;
+        const line = (l: LuxSeg | null, k: string, style: "solid" | "dashed" | "dotted") =>
+          l ? (
+            <line
+              key={k}
+              x1={l.x1}
+              y1={l.y1}
+              x2={l.x2}
+              y2={l.y2}
+              stroke={color}
+              strokeWidth={style === "solid" ? 1.3 : 1}
+              strokeDasharray={style === "dashed" ? "4 3" : style === "dotted" ? "1 3" : undefined}
+            />
+          ) : null;
+        return (
+          <g key={c.key}>
+            {c.fill ? <polygon points={c.fill} fill={color} fillOpacity={0.07} /> : null}
+            {c.target ? (
+              <g>
+                <rect x={c.target.x} y={c.target.y} width={c.target.w} height={c.target.h} fill={color} fillOpacity={0.06} />
+                <line x1={c.target.x} x2={c.target.x + c.target.w} y1={c.target.ty} y2={c.target.ty} stroke={color} strokeOpacity={0.7} strokeWidth={1} strokeDasharray="2 3" />
+              </g>
+            ) : null}
+            {c.poly.length >= 2 ? (
+              <g>
+                <polyline points={c.poly.map((q) => `${q.x},${q.y}`).join(" ")} fill="none" stroke={color} strokeWidth={1.3} />
+                {c.poly.map((q, i) => (
+                  <circle key={i} cx={q.x} cy={q.y} r={1.8} fill={color} />
+                ))}
+              </g>
+            ) : null}
+            {line(c.upper, "u", "solid")}
+            {line(c.lower, "l", "solid")}
+            {line(c.neck, "n", "dashed")}
+            {line(c.pole, "p", "dotted")}
+            {c.breakout ? <circle cx={c.breakout.x} cy={c.breakout.y} r={2.6} fill="none" stroke={color} strokeWidth={1.2} /> : null}
           </g>
         );
       })}
