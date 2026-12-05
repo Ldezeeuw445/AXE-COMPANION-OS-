@@ -26,6 +26,7 @@ import {
   Save,
   Sparkles,
   Sun,
+  Droplets,
   Trash2,
   Spline,
   Square,
@@ -1089,6 +1090,12 @@ export function ChartScreen({
           sessionOpen: Boolean(parsed.sessionOpen),
           swingPoints: Boolean(parsed.swingPoints),
           supplyDemand: Boolean(parsed.supplyDemand),
+          sweeps: Boolean(parsed.sweeps),
+          equalHL: Boolean(parsed.equalHL),
+          premiumDiscount: Boolean(parsed.premiumDiscount),
+          pwhl: Boolean(parsed.pwhl),
+          pmhl: Boolean(parsed.pmhl),
+          midnightOpen: Boolean(parsed.midnightOpen),
         });
       } else {
         setActiveToolFlags({});
@@ -3521,6 +3528,12 @@ export function ChartScreen({
             sessionOpen: activeToolFlags.sessionOpen,
             swingPoints: activeToolFlags.swingPoints,
             supplyDemand: canFullIndicators && activeToolFlags.supplyDemand,
+            sweeps: canFullIndicators && activeToolFlags.sweeps,
+            equalHL: canFullIndicators && activeToolFlags.equalHL,
+            premiumDiscount: canFullIndicators && activeToolFlags.premiumDiscount,
+            pwhl: activeToolFlags.pwhl,
+            pmhl: activeToolFlags.pmhl,
+            midnightOpen: activeToolFlags.midnightOpen,
           }}
           bottomAxisHeight={isFullscreen ? 40 : 34}
         />
@@ -3912,6 +3925,12 @@ export function ChartScreen({
             { id: "sessionOpen", label: "Open", icon: Sun, active: Boolean(activeToolFlags.sessionOpen), action: () => toggleToolFlag("sessionOpen") },
             { id: "supplyDemand", label: "S/D", icon: Layers, active: Boolean(activeToolFlags.supplyDemand), action: () => toggleToolFlag("supplyDemand") },
             { id: "swingPoints", label: "Swings", icon: GitBranch, active: Boolean(activeToolFlags.swingPoints), action: () => toggleToolFlag("swingPoints") },
+            { id: "sweeps", label: "Sweeps", icon: Droplets, active: Boolean(activeToolFlags.sweeps), action: () => toggleToolFlag("sweeps") },
+            { id: "equalHL", label: "EQH/L", icon: Minus, active: Boolean(activeToolFlags.equalHL), action: () => toggleToolFlag("equalHL") },
+            { id: "premiumDiscount", label: "P/D", icon: Maximize2, active: Boolean(activeToolFlags.premiumDiscount), action: () => toggleToolFlag("premiumDiscount") },
+            { id: "pwhl", label: "PWH/L", icon: Maximize2, active: Boolean(activeToolFlags.pwhl), action: () => toggleToolFlag("pwhl") },
+            { id: "pmhl", label: "PMH/L", icon: Maximize2, active: Boolean(activeToolFlags.pmhl), action: () => toggleToolFlag("pmhl") },
+            { id: "midnightOpen", label: "NY 00:00", icon: Sun, active: Boolean(activeToolFlags.midnightOpen), action: () => toggleToolFlag("midnightOpen") },
             // Future projection cursor — toggleable so traders who don't
             // need it can keep the chart frame totally clean. Persisted
             // per-symbol/timeframe via the cursor's own storage key.
@@ -4507,6 +4526,12 @@ export function ChartScreen({
                   { id: "sessionOpen", label: "Open", icon: Sun, active: Boolean(activeToolFlags.sessionOpen), action: () => toggleToolFlag("sessionOpen") },
                   { id: "supplyDemand", label: "S/D", icon: Layers, active: Boolean(activeToolFlags.supplyDemand), action: () => toggleToolFlag("supplyDemand") },
                   { id: "swingPoints", label: "Swings", icon: GitBranch, active: Boolean(activeToolFlags.swingPoints), action: () => toggleToolFlag("swingPoints") },
+                  { id: "sweeps", label: "Sweeps", icon: Droplets, active: Boolean(activeToolFlags.sweeps), action: () => toggleToolFlag("sweeps") },
+                  { id: "equalHL", label: "EQH/L", icon: Minus, active: Boolean(activeToolFlags.equalHL), action: () => toggleToolFlag("equalHL") },
+                  { id: "premiumDiscount", label: "P/D", icon: Maximize2, active: Boolean(activeToolFlags.premiumDiscount), action: () => toggleToolFlag("premiumDiscount") },
+                  { id: "pwhl", label: "PWH/L", icon: Maximize2, active: Boolean(activeToolFlags.pwhl), action: () => toggleToolFlag("pwhl") },
+                  { id: "pmhl", label: "PMH/L", icon: Maximize2, active: Boolean(activeToolFlags.pmhl), action: () => toggleToolFlag("pmhl") },
+                  { id: "midnightOpen", label: "NY 00:00", icon: Sun, active: Boolean(activeToolFlags.midnightOpen), action: () => toggleToolFlag("midnightOpen") },
                   { id: "futureCursor", label: "Project", icon: MoveHorizontal, active: futureCursorEnabled, action: () => setFutureCursorEnabled((v) => !v) },
                 ].map((item) => {
                   const Icon = item.icon;
