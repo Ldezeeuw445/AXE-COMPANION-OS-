@@ -1,17 +1,19 @@
 {
-  "note": "Shared TA batches 1–4 — Trading OS packages/trading-core/src/ta ↔ AXE Companion src/lib/chart/ta (byte-identical).",
+  "note": "Shared TA batches 1–5 — Trading OS packages/trading-core/src/ta ↔ AXE Companion src/lib/chart/ta (byte-identical).",
   "files": {
     "../liquidity.ts": "58e61b48758b8583907c8256bb044d047d9fed49e83e3da10bc6f36dcb2a6a43",
     "../levels.ts": "f3791c8d2cd4a5c20c78abc36bcb3af2c925c156e35f4108d1c1a9240df8088c",
-    "../sessions.ts": "c5aac8757706df0da1e5f236db02f1132b70f1d58e5c036cc1656cbc7807e6d8",
+    "../sessions.ts": "813dcf93a31b0a4ff00d18fa8aeeafae5d99e071b1a038f6a5e241b6db35c388",
     "../patterns.ts": "fb02c67d3445b76a633544c2273b7073f5e621daa3559658396b9bab04d002c9",
     "../labelLayout.ts": "1e14fa784a6154fd1ffec2715418b81d90be4ea7f41246c1e6be2125620d25ae",
     "../chartPatterns.ts": "4770d9accdae2ba619d339087482c4390370893c13a34ffa4b312caca9ff9529",
-    "compute.ts": "e391e2418d6cbc7565fbf6998544c03d5f1cfdf819aafb7c35d06fb6983df490",
+    "../trendlines.ts": "b6e10b84fd55b2b392bd85e21ad9884caf2a33a506b2a1a4fda44fc6a1bad04d",
+    "compute.ts": "ef4db3bb259a5034fe872a95cf76e5cf171f36cbe0c73772c18dbc5c7af05afe",
     "candles.json": "f8568f026a1da322ef8ca282fae213640cbc56652f8fa636e213f043f3a8c80b",
     "golden.json": "ea6b54c6d7c7285cc03b82557881938776bf3bd1e85b81187aafdb8df88fb973",
     "golden-batch2.json": "7894bbaf44d3536f9c97c3d68ee33b2f977f1bfba9d8b699645589aab816481a",
     "golden-batch3.json": "ed2daadfde93a80d71826a48f16ae7cc1299e53ffc7c055d258e790d5765e05d",
-    "golden-batch4.json": "f07a5fa4a3b5cf16e2487851774c84173e0a648d21755ff8d1f60dc728828c45"
+    "golden-batch4.json": "f07a5fa4a3b5cf16e2487851774c84173e0a648d21755ff8d1f60dc728828c45",
+    "golden-batch5.json": "69b5aa6ba4bfec1f8bde4a5323ee40dfba79334d14a2c1d444812a203458425e"
   }
 }

@@ -1,0 +1,1287 @@
+{
+  "trendlines": {
+    "lines": [
+      {
+        "kind": "lower",
+        "from": {
+          "index": 211,
+          "price": 2731.02
+        },
+        "confirmedAt": 225,
+        "slope": 0.33582863479991776,
+        "to": {
+          "index": 261,
+          "price": 2747.811431739996
+        },
+        "broken": null,
+        "active": false
+      },
+      {
+        "kind": "upper",
+        "from": {
+          "index": 228,
+          "price": 2765.24
+        },
+        "confirmedAt": 242,
+        "slope": -0.27416311246497943,
+        "to": {
+          "index": 259,
+          "price": 2756.7409435135855
+        },
+        "broken": {
+          "index": 259,
+          "price": 2762.22
+        },
+        "active": false
+      },
+      {
+        "kind": "lower",
+        "from": {
+          "index": 248,
+          "price": 2743.54
+        },
+        "confirmedAt": 262,
+        "slope": 0.3129543796349746,
+        "to": {
+          "index": 305,
+          "price": 2761.3783996391935
+        },
+        "broken": null,
+        "active": false
+      },
+      {
+        "kind": "upper",
+        "from": {
+          "index": 279,
+          "price": 2784.34
+        },
+        "confirmedAt": 293,
+        "slope": -0.2553007843887486,
+        "to": {
+          "index": 296,
+          "price": 2779.9998866653914
+        },
+        "broken": {
+          "index": 296,
+          "price": 2784.46
+        },
+        "active": false
+      },
+      {
+        "kind": "lower",
+        "from": {
+          "index": 292,
+          "price": 2765.15
+        },
+        "confirmedAt": 306,
+        "slope": 0.2749287374411858,
+        "to": {
+          "index": 335,
+          "price": 2776.971935709971
+        },
+        "broken": null,
+        "active": true
+      },
+      {
+        "kind": "upper",
+        "from": {
+          "index": 300,
+          "price": 2795.88
+        },
+        "confirmedAt": 314,
+        "slope": -0.23549166083100376,
+        "to": {
+          "index": 316,
+          "price": 2792.112133426704
+        },
+        "broken": {
+          "index": 316,
+          "price": 2793.52
+        },
+        "active": false
+      }
+    ],
+    "breaks": [
+      {
+        "index": 37,
+        "price": 2683.33,
+        "bullish": true
+      },
+      {
+        "index": 70,
+        "price": 2679.12,
+        "bullish": false
+      },
+      {
+        "index": 74,
+        "price": 2688.44,
+        "bullish": true
+      },
+      {
+        "index": 106,
+        "price": 2703.09,
+        "bullish": true
+      },
+      {
+        "index": 148,
+        "price": 2727.44,
+        "bullish": true
+      },
+      {
+        "index": 184,
+        "price": 2729.58,
+        "bullish": false
+      },
+      {
+        "index": 185,
+        "price": 2741.14,
+        "bullish": true
+      },
+      {
+        "index": 201,
+        "price": 2747.94,
+        "bullish": true
+      },
+      {
+        "index": 222,
+        "price": 2751.69,
+        "bullish": true
+      },
+      {
+        "index": 259,
+        "price": 2762.22,
+        "bullish": true
+      },
+      {
+        "index": 296,
+        "price": 2784.46,
+        "bullish": true
+      },
+      {
+        "index": 316,
+        "price": 2793.52,
+        "bullish": true
+      }
+    ]
+  },
+  "trendlines7": {
+    "lines": [
+      {
+        "kind": "upper",
+        "from": {
+          "index": 205,
+          "price": 2752.77
+        },
+        "confirmedAt": 212,
+        "slope": -1.0547565476473928,
+        "to": {
+          "index": 218,
+          "price": 2739.0581648805837
+        },
+        "broken": {
+          "index": 218,
+          "price": 2739.26
+        },
+        "active": false
+      },
+      {
+        "kind": "lower",
+        "from": {
+          "index": 211,
+          "price": 2731.02
+        },
+        "confirmedAt": 218,
+        "slope": 0.7124395452444624,
+        "to": {
+          "index": 221,
+          "price": 2738.1443954524448
+        },
+        "broken": {
+          "index": 221,
+          "price": 2738.07
+        },
+        "active": false
+      },
+      {
+        "kind": "lower",
+        "from": {
+          "index": 221,
+          "price": 2736.18
+        },
+        "confirmedAt": 228,
+        "slope": 1.0153490152486162,
+        "to": {
+          "index": 240,
+          "price": 2755.4716312897235
+        },
+        "broken": {
+          "index": 240,
+          "price": 2754.24
+        },
+        "active": false
+      },
+      {
+        "kind": "upper",
+        "from": {
+          "index": 228,
+          "price": 2765.24
+        },
+        "confirmedAt": 235,
+        "slope": -0.8053440896795155,
+        "to": {
+          "index": 241,
+          "price": 2754.770526834166
+        },
+        "broken": {
+          "index": 241,
+          "price": 2755.45
+        },
+        "active": false
+      },
+      {
+        "kind": "upper",
+        "from": {
+          "index": 245,
+          "price": 2758.79
+        },
+        "confirmedAt": 252,
+        "slope": -0.9298093532353611,
+        "to": {
+          "index": 255,
+          "price": 2749.4919064676465
+        },
+        "broken": {
+          "index": 255,
+          "price": 2749.88
+        },
+        "active": false
+      },
+      {
+        "kind": "lower",
+        "from": {
+          "index": 248,
+          "price": 2743.54
+        },
+        "confirmedAt": 255,
+        "slope": 0.8925829829620524,
+        "to": {
+          "index": 256,
+          "price": 2750.6806638636963
+        },
+        "broken": {
+          "index": 256,
+          "price": 2749.91
+        },
+        "active": false
+      },
+      {
+        "kind": "lower",
+        "from": {
+          "index": 259,
+          "price": 2748.02
+        },
+        "confirmedAt": 266,
+        "slope": 1.0161016679683703,
+        "to": {
+          "index": 287,
+          "price": 2776.470846703114
+        },
+        "broken": {
+          "index": 287,
+          "price": 2769.5
+        },
+        "active": false
+      },
+      {
+        "kind": "upper",
+        "from": {
+          "index": 279,
+          "price": 2784.34
+        },
+        "confirmedAt": 286,
+        "slope": -0.6486586666579935,
+        "to": {
+          "index": 296,
+          "price": 2773.312802666814
+        },
+        "broken": {
+          "index": 296,
+          "price": 2784.46
+        },
+        "active": false
+      },
+      {
+        "kind": "lower",
+        "from": {
+          "index": 292,
+          "price": 2765.15
+        },
+        "confirmedAt": 299,
+        "slope": 1.176065617035261,
+        "to": {
+          "index": 313,
+          "price": 2789.8473779577407
+        },
+        "broken": {
+          "index": 313,
+          "price": 2789.6
+        },
+        "active": false
+      },
+      {
+        "kind": "upper",
+        "from": {
+          "index": 300,
+          "price": 2795.88
+        },
+        "confirmedAt": 307,
+        "slope": -0.7075174670744171,
+        "to": {
+          "index": 310,
+          "price": 2788.804825329256
+        },
+        "broken": {
+          "index": 310,
+          "price": 2789.21
+        },
+        "active": false
+      },
+      {
+        "kind": "lower",
+        "from": {
+          "index": 309,
+          "price": 2786.26
+        },
+        "confirmedAt": 316,
+        "slope": 0.6349629822259587,
+        "to": {
+          "index": 328,
+          "price": 2798.3242966622934
+        },
+        "broken": {
+          "index": 328,
+          "price": 2796.1
+        },
+        "active": false
+      },
+      {
+        "kind": "upper",
+        "from": {
+          "index": 326,
+          "price": 2810.35
+        },
+        "confirmedAt": 333,
+        "slope": -1.2139089652290806,
+        "to": {
+          "index": 334,
+          "price": 2800.638728278167
+        },
+        "broken": {
+          "index": 334,
+          "price": 2811.66
+        },
+        "active": false
+      }
+    ],
+    "breaks": [
+      {
+        "index": 218,
+        "price": 2739.26,
+        "bullish": true
+      },
+      {
+        "index": 221,
+        "price": 2738.07,
+        "bullish": false
+      },
+      {
+        "index": 240,
+        "price": 2754.24,
+        "bullish": false
+      },
+      {
+        "index": 241,
+        "price": 2755.45,
+        "bullish": true
+      },
+      {
+        "index": 255,
+        "price": 2749.88,
+        "bullish": true
+      },
+      {
+        "index": 256,
+        "price": 2749.91,
+        "bullish": false
+      },
+      {
+        "index": 287,
+        "price": 2769.5,
+        "bullish": false
+      },
+      {
+        "index": 296,
+        "price": 2784.46,
+        "bullish": true
+      },
+      {
+        "index": 310,
+        "price": 2789.21,
+        "bullish": true
+      },
+      {
+        "index": 313,
+        "price": 2789.6,
+        "bullish": false
+      },
+      {
+        "index": 328,
+        "price": 2796.1,
+        "bullish": false
+      },
+      {
+        "index": 334,
+        "price": 2811.66,
+        "bullish": true
+      }
+    ]
+  },
+  "atr": [
+    null,
+    null,
+    4.341967606053209,
+    3.984578144510873,
+    5.203132001306789,
+    4.212359809226001,
+    3.6109195696746563,
+    3.225421271087362,
+    3.97147321829274,
+    3.968482613652264,
+    3.5886756085380016,
+    4.279170814540355,
+    4.400759506943266,
+    4.359701345638201,
+    3.748404093882427,
+    4.4039303826326845,
+    4.2847205982685574,
+    4.450415854118098,
+    4.244633294753217,
+    4.854376314037569,
+    3.5775101191504146,
+    4.115512158643212,
+    3.420291967682684,
+    4.14968323877463,
+    3.7696069858219343,
+    4.268640717327113,
+    4.729271110759563,
+    4.037551301814504,
+    3.909443658754753,
+    3.748914398305969,
+    4.747917498697644,
+    3.3881256606832078,
+    3.681434407237897,
+    4.213914279341144
+  ],
+  "macros": [
+    {
+      "name": "London Macro 1",
+      "startIndex": 102,
+      "endIndex": 102,
+      "high": 2692.09,
+      "low": 2689.4,
+      "open": 2689.71,
+      "close": 2691.94,
+      "active": false
+    },
+    {
+      "name": "London Macro 2",
+      "startIndex": 104,
+      "endIndex": 104,
+      "high": 2697.93,
+      "low": 2692.69,
+      "open": 2693.32,
+      "close": 2694.23,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 1",
+      "startIndex": 109,
+      "endIndex": 109,
+      "high": 2707.89,
+      "low": 2699.24,
+      "open": 2703.22,
+      "close": 2704.63,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 2",
+      "startIndex": 110,
+      "endIndex": 110,
+      "high": 2708.73,
+      "low": 2702.1,
+      "open": 2704.63,
+      "close": 2703.19,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 3",
+      "startIndex": 111,
+      "endIndex": 111,
+      "high": 2717.45,
+      "low": 2702.66,
+      "open": 2703.19,
+      "close": 2715.9,
+      "active": false
+    },
+    {
+      "name": "NY Lunch Macro",
+      "startIndex": 112,
+      "endIndex": 112,
+      "high": 2728.13,
+      "low": 2713.37,
+      "open": 2715.9,
+      "close": 2724.25,
+      "active": false
+    },
+    {
+      "name": "NY PM Macro",
+      "startIndex": 113,
+      "endIndex": 113,
+      "high": 2724.75,
+      "low": 2723.65,
+      "open": 2724.25,
+      "close": 2724.32,
+      "active": false
+    },
+    {
+      "name": "Last Hour Macro",
+      "startIndex": 115,
+      "endIndex": 115,
+      "high": 2725.61,
+      "low": 2721.7,
+      "open": 2723.76,
+      "close": 2723.82,
+      "active": false
+    },
+    {
+      "name": "London Macro 1",
+      "startIndex": 126,
+      "endIndex": 126,
+      "high": 2719.05,
+      "low": 2713.86,
+      "open": 2715.3,
+      "close": 2717.08,
+      "active": false
+    },
+    {
+      "name": "London Macro 2",
+      "startIndex": 128,
+      "endIndex": 128,
+      "high": 2720.42,
+      "low": 2715.97,
+      "open": 2718.43,
+      "close": 2719.99,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 1",
+      "startIndex": 133,
+      "endIndex": 133,
+      "high": 2720.43,
+      "low": 2716.44,
+      "open": 2717.91,
+      "close": 2716.62,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 2",
+      "startIndex": 134,
+      "endIndex": 134,
+      "high": 2718.25,
+      "low": 2715.99,
+      "open": 2716.62,
+      "close": 2716.63,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 3",
+      "startIndex": 135,
+      "endIndex": 135,
+      "high": 2717.1,
+      "low": 2716.1,
+      "open": 2716.63,
+      "close": 2717.07,
+      "active": false
+    },
+    {
+      "name": "NY Lunch Macro",
+      "startIndex": 136,
+      "endIndex": 136,
+      "high": 2719.5,
+      "low": 2714.6,
+      "open": 2717.07,
+      "close": 2716.98,
+      "active": false
+    },
+    {
+      "name": "NY PM Macro",
+      "startIndex": 137,
+      "endIndex": 137,
+      "high": 2717.51,
+      "low": 2715.5,
+      "open": 2716.98,
+      "close": 2716.81,
+      "active": false
+    },
+    {
+      "name": "Last Hour Macro",
+      "startIndex": 139,
+      "endIndex": 139,
+      "high": 2715.83,
+      "low": 2713.21,
+      "open": 2715.01,
+      "close": 2713.45,
+      "active": false
+    },
+    {
+      "name": "London Macro 1",
+      "startIndex": 150,
+      "endIndex": 150,
+      "high": 2737.04,
+      "low": 2734.95,
+      "open": 2735.96,
+      "close": 2736.53,
+      "active": false
+    },
+    {
+      "name": "London Macro 2",
+      "startIndex": 152,
+      "endIndex": 152,
+      "high": 2739.65,
+      "low": 2736.17,
+      "open": 2737.09,
+      "close": 2737.54,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 1",
+      "startIndex": 157,
+      "endIndex": 157,
+      "high": 2740.78,
+      "low": 2737.14,
+      "open": 2738.85,
+      "close": 2737.49,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 2",
+      "startIndex": 158,
+      "endIndex": 158,
+      "high": 2738.9,
+      "low": 2735.68,
+      "open": 2737.49,
+      "close": 2737.76,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 3",
+      "startIndex": 159,
+      "endIndex": 159,
+      "high": 2744.93,
+      "low": 2737.58,
+      "open": 2737.76,
+      "close": 2744.53,
+      "active": false
+    },
+    {
+      "name": "NY Lunch Macro",
+      "startIndex": 160,
+      "endIndex": 160,
+      "high": 2746.1,
+      "low": 2744.3,
+      "open": 2744.53,
+      "close": 2744.62,
+      "active": false
+    },
+    {
+      "name": "NY PM Macro",
+      "startIndex": 161,
+      "endIndex": 161,
+      "high": 2745.74,
+      "low": 2742.37,
+      "open": 2744.62,
+      "close": 2743.43,
+      "active": false
+    },
+    {
+      "name": "Last Hour Macro",
+      "startIndex": 163,
+      "endIndex": 163,
+      "high": 2743.63,
+      "low": 2741.06,
+      "open": 2741.33,
+      "close": 2742.23,
+      "active": false
+    },
+    {
+      "name": "London Macro 1",
+      "startIndex": 174,
+      "endIndex": 174,
+      "high": 2732.16,
+      "low": 2728.61,
+      "open": 2729.54,
+      "close": 2731.21,
+      "active": false
+    },
+    {
+      "name": "London Macro 2",
+      "startIndex": 176,
+      "endIndex": 176,
+      "high": 2732.56,
+      "low": 2729.76,
+      "open": 2731.43,
+      "close": 2732.27,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 1",
+      "startIndex": 181,
+      "endIndex": 181,
+      "high": 2735.18,
+      "low": 2733.31,
+      "open": 2734.03,
+      "close": 2733.37,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 2",
+      "startIndex": 182,
+      "endIndex": 182,
+      "high": 2735.55,
+      "low": 2731.35,
+      "open": 2733.37,
+      "close": 2732.5,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 3",
+      "startIndex": 183,
+      "endIndex": 183,
+      "high": 2734.31,
+      "low": 2728.18,
+      "open": 2732.5,
+      "close": 2731.1,
+      "active": false
+    },
+    {
+      "name": "NY Lunch Macro",
+      "startIndex": 184,
+      "endIndex": 184,
+      "high": 2731.77,
+      "low": 2728.95,
+      "open": 2731.1,
+      "close": 2729.58,
+      "active": false
+    },
+    {
+      "name": "NY PM Macro",
+      "startIndex": 185,
+      "endIndex": 185,
+      "high": 2742.62,
+      "low": 2729.54,
+      "open": 2729.58,
+      "close": 2741.14,
+      "active": false
+    },
+    {
+      "name": "Last Hour Macro",
+      "startIndex": 187,
+      "endIndex": 187,
+      "high": 2749.94,
+      "low": 2745.1,
+      "open": 2749.19,
+      "close": 2747.18,
+      "active": false
+    },
+    {
+      "name": "London Macro 1",
+      "startIndex": 198,
+      "endIndex": 198,
+      "high": 2747.25,
+      "low": 2744.75,
+      "open": 2745.71,
+      "close": 2746.45,
+      "active": false
+    },
+    {
+      "name": "London Macro 2",
+      "startIndex": 200,
+      "endIndex": 200,
+      "high": 2746.94,
+      "low": 2745.77,
+      "open": 2746.53,
+      "close": 2746.26,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 1",
+      "startIndex": 205,
+      "endIndex": 205,
+      "high": 2752.77,
+      "low": 2736.57,
+      "open": 2750.65,
+      "close": 2738.6,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 2",
+      "startIndex": 206,
+      "endIndex": 206,
+      "high": 2739.38,
+      "low": 2737.44,
+      "open": 2738.6,
+      "close": 2739.17,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 3",
+      "startIndex": 207,
+      "endIndex": 207,
+      "high": 2740.74,
+      "low": 2739.09,
+      "open": 2739.17,
+      "close": 2739.38,
+      "active": false
+    },
+    {
+      "name": "NY Lunch Macro",
+      "startIndex": 208,
+      "endIndex": 208,
+      "high": 2740.53,
+      "low": 2735.69,
+      "open": 2739.38,
+      "close": 2738.37,
+      "active": false
+    },
+    {
+      "name": "NY PM Macro",
+      "startIndex": 209,
+      "endIndex": 209,
+      "high": 2738.93,
+      "low": 2737.4,
+      "open": 2738.37,
+      "close": 2737.53,
+      "active": false
+    },
+    {
+      "name": "Last Hour Macro",
+      "startIndex": 211,
+      "endIndex": 211,
+      "high": 2735.58,
+      "low": 2731.02,
+      "open": 2735.41,
+      "close": 2733.24,
+      "active": false
+    },
+    {
+      "name": "London Macro 1",
+      "startIndex": 222,
+      "endIndex": 222,
+      "high": 2754.23,
+      "low": 2737.18,
+      "open": 2738.07,
+      "close": 2751.69,
+      "active": false
+    },
+    {
+      "name": "London Macro 2",
+      "startIndex": 224,
+      "endIndex": 224,
+      "high": 2762.07,
+      "low": 2760.45,
+      "open": 2761.26,
+      "close": 2761.34,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 1",
+      "startIndex": 229,
+      "endIndex": 229,
+      "high": 2762.31,
+      "low": 2760.65,
+      "open": 2761.8,
+      "close": 2760.68,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 2",
+      "startIndex": 230,
+      "endIndex": 230,
+      "high": 2762.09,
+      "low": 2760.12,
+      "open": 2760.68,
+      "close": 2760.31,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 3",
+      "startIndex": 231,
+      "endIndex": 231,
+      "high": 2762,
+      "low": 2757.63,
+      "open": 2760.31,
+      "close": 2759.38,
+      "active": false
+    },
+    {
+      "name": "NY Lunch Macro",
+      "startIndex": 232,
+      "endIndex": 232,
+      "high": 2760.32,
+      "low": 2756.14,
+      "open": 2759.38,
+      "close": 2758.86,
+      "active": false
+    },
+    {
+      "name": "NY PM Macro",
+      "startIndex": 233,
+      "endIndex": 233,
+      "high": 2758.97,
+      "low": 2757.72,
+      "open": 2758.86,
+      "close": 2757.87,
+      "active": false
+    },
+    {
+      "name": "Last Hour Macro",
+      "startIndex": 235,
+      "endIndex": 235,
+      "high": 2758.61,
+      "low": 2755.47,
+      "open": 2758.47,
+      "close": 2757.05,
+      "active": false
+    },
+    {
+      "name": "London Macro 1",
+      "startIndex": 246,
+      "endIndex": 246,
+      "high": 2758.38,
+      "low": 2746.38,
+      "open": 2757.55,
+      "close": 2746.68,
+      "active": false
+    },
+    {
+      "name": "London Macro 2",
+      "startIndex": 248,
+      "endIndex": 248,
+      "high": 2750.8,
+      "low": 2743.54,
+      "open": 2746.89,
+      "close": 2748.61,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 1",
+      "startIndex": 253,
+      "endIndex": 253,
+      "high": 2753.42,
+      "low": 2748.37,
+      "open": 2749.13,
+      "close": 2749.63,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 2",
+      "startIndex": 254,
+      "endIndex": 254,
+      "high": 2751.57,
+      "low": 2748.49,
+      "open": 2749.63,
+      "close": 2749.94,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 3",
+      "startIndex": 255,
+      "endIndex": 255,
+      "high": 2752.04,
+      "low": 2748.36,
+      "open": 2749.94,
+      "close": 2749.88,
+      "active": false
+    },
+    {
+      "name": "NY Lunch Macro",
+      "startIndex": 256,
+      "endIndex": 256,
+      "high": 2750.22,
+      "low": 2748.58,
+      "open": 2749.88,
+      "close": 2749.91,
+      "active": false
+    },
+    {
+      "name": "NY PM Macro",
+      "startIndex": 257,
+      "endIndex": 257,
+      "high": 2751.83,
+      "low": 2749.61,
+      "open": 2749.91,
+      "close": 2749.91,
+      "active": false
+    },
+    {
+      "name": "Last Hour Macro",
+      "startIndex": 259,
+      "endIndex": 259,
+      "high": 2762.67,
+      "low": 2748.02,
+      "open": 2749.35,
+      "close": 2762.22,
+      "active": false
+    },
+    {
+      "name": "London Macro 1",
+      "startIndex": 270,
+      "endIndex": 270,
+      "high": 2778.41,
+      "low": 2775.82,
+      "open": 2777.63,
+      "close": 2776.9,
+      "active": false
+    },
+    {
+      "name": "London Macro 2",
+      "startIndex": 272,
+      "endIndex": 272,
+      "high": 2779.58,
+      "low": 2775.36,
+      "open": 2776.86,
+      "close": 2776.44,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 1",
+      "startIndex": 277,
+      "endIndex": 277,
+      "high": 2782.31,
+      "low": 2779.11,
+      "open": 2779.57,
+      "close": 2780.07,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 2",
+      "startIndex": 278,
+      "endIndex": 278,
+      "high": 2782.79,
+      "low": 2778.23,
+      "open": 2780.07,
+      "close": 2781.34,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 3",
+      "startIndex": 279,
+      "endIndex": 279,
+      "high": 2784.34,
+      "low": 2779.27,
+      "open": 2781.34,
+      "close": 2780.93,
+      "active": false
+    },
+    {
+      "name": "NY Lunch Macro",
+      "startIndex": 280,
+      "endIndex": 280,
+      "high": 2782.22,
+      "low": 2779.55,
+      "open": 2780.93,
+      "close": 2780.33,
+      "active": false
+    },
+    {
+      "name": "NY PM Macro",
+      "startIndex": 281,
+      "endIndex": 281,
+      "high": 2782.15,
+      "low": 2778.77,
+      "open": 2780.33,
+      "close": 2780.59,
+      "active": false
+    },
+    {
+      "name": "Last Hour Macro",
+      "startIndex": 283,
+      "endIndex": 283,
+      "high": 2778.65,
+      "low": 2777.41,
+      "open": 2778.36,
+      "close": 2778.41,
+      "active": false
+    },
+    {
+      "name": "London Macro 1",
+      "startIndex": 294,
+      "endIndex": 294,
+      "high": 2772.64,
+      "low": 2766.03,
+      "open": 2768.03,
+      "close": 2770.03,
+      "active": false
+    },
+    {
+      "name": "London Macro 2",
+      "startIndex": 296,
+      "endIndex": 296,
+      "high": 2784.46,
+      "low": 2769.68,
+      "open": 2770.33,
+      "close": 2784.46,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 1",
+      "startIndex": 301,
+      "endIndex": 301,
+      "high": 2794.23,
+      "low": 2792.34,
+      "open": 2793.82,
+      "close": 2792.55,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 2",
+      "startIndex": 302,
+      "endIndex": 302,
+      "high": 2792.63,
+      "low": 2791.59,
+      "open": 2792.55,
+      "close": 2792.43,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 3",
+      "startIndex": 303,
+      "endIndex": 303,
+      "high": 2793.53,
+      "low": 2790.79,
+      "open": 2792.43,
+      "close": 2791,
+      "active": false
+    },
+    {
+      "name": "NY Lunch Macro",
+      "startIndex": 304,
+      "endIndex": 304,
+      "high": 2791.29,
+      "low": 2788.02,
+      "open": 2791,
+      "close": 2789.89,
+      "active": false
+    },
+    {
+      "name": "NY PM Macro",
+      "startIndex": 305,
+      "endIndex": 305,
+      "high": 2790.43,
+      "low": 2788.24,
+      "open": 2789.89,
+      "close": 2789.64,
+      "active": false
+    },
+    {
+      "name": "Last Hour Macro",
+      "startIndex": 307,
+      "endIndex": 307,
+      "high": 2789.46,
+      "low": 2787.04,
+      "open": 2789.16,
+      "close": 2787.7,
+      "active": false
+    },
+    {
+      "name": "London Macro 1",
+      "startIndex": 318,
+      "endIndex": 318,
+      "high": 2805.46,
+      "low": 2795.76,
+      "open": 2795.79,
+      "close": 2803.65,
+      "active": false
+    },
+    {
+      "name": "London Macro 2",
+      "startIndex": 320,
+      "endIndex": 320,
+      "high": 2805.98,
+      "low": 2803.88,
+      "open": 2805.87,
+      "close": 2805.81,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 1",
+      "startIndex": 325,
+      "endIndex": 325,
+      "high": 2808.32,
+      "low": 2805.2,
+      "open": 2807.46,
+      "close": 2808.13,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 2",
+      "startIndex": 326,
+      "endIndex": 326,
+      "high": 2810.35,
+      "low": 2806.9,
+      "open": 2808.13,
+      "close": 2807.04,
+      "active": false
+    },
+    {
+      "name": "NY AM Macro 3",
+      "startIndex": 327,
+      "endIndex": 327,
+      "high": 2809.04,
+      "low": 2802.14,
+      "open": 2807.04,
+      "close": 2805.94,
+      "active": false
+    },
+    {
+      "name": "NY Lunch Macro",
+      "startIndex": 328,
+      "endIndex": 328,
+      "high": 2806.01,
+      "low": 2795.13,
+      "open": 2805.94,
+      "close": 2796.1,
+      "active": false
+    },
+    {
+      "name": "NY PM Macro",
+      "startIndex": 329,
+      "endIndex": 329,
+      "high": 2797.81,
+      "low": 2794.46,
+      "open": 2796.1,
+      "close": 2794.81,
+      "active": false
+    },
+    {
+      "name": "Last Hour Macro",
+      "startIndex": 331,
+      "endIndex": 331,
+      "high": 2795.71,
+      "low": 2793.31,
+      "open": 2795.39,
+      "close": 2794.12,
+      "active": false
+    }
+  ]
+}
