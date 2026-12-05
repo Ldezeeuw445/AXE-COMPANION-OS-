@@ -14,7 +14,7 @@
     "build": "next build",
     "start": "next start -p 5000 -H 0.0.0.0",
     "lint": "eslint --max-warnings=0",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "node scripts/run-tests.mjs",
     "test:e2e": "playwright test",
     "capture:marketing": "node scripts/capture-marketing.mjs",
