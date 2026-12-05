@@ -220,6 +220,9 @@ const SMC_LABELS: Record<string, string> = {
   macdDivergence: "MACD divergence",
   candlePatterns: "Candlestick patterns",
   chartPatterns: "Chart patterns",
+  autoTrendlines: "Auto trendlines",
+  trendlineBreaks: "Trendline breaks (B)",
+  ictMacros: "ICT macros",
 };
 
 function enabledFlags(raw: string | undefined, labels: Record<string, string>): string[] {

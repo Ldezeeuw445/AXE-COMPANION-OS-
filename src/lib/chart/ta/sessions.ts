@@ -38,6 +38,18 @@ export const KILLZONES: readonly SessionWindow[] = [
   { name: 'NY PM', start: hm(13, 30), end: hm(16), rgb: '156,39,176' },
 ];
 
+/** ICT macros (New York time): short algorithmic delivery windows. */
+export const ICT_MACROS: readonly SessionWindow[] = [
+  { name: 'London Macro 1', start: hm(2, 33), end: hm(3), rgb: '0,188,212' },
+  { name: 'London Macro 2', start: hm(4, 3), end: hm(4, 30), rgb: '0,188,212' },
+  { name: 'NY AM Macro 1', start: hm(8, 50), end: hm(9, 10), rgb: '255,193,7' },
+  { name: 'NY AM Macro 2', start: hm(9, 50), end: hm(10, 10), rgb: '255,193,7' },
+  { name: 'NY AM Macro 3', start: hm(10, 50), end: hm(11, 10), rgb: '255,193,7' },
+  { name: 'NY Lunch Macro', start: hm(11, 50), end: hm(12, 10), rgb: '255,152,0' },
+  { name: 'NY PM Macro', start: hm(13, 10), end: hm(13, 40), rgb: '186,104,200' },
+  { name: 'Last Hour Macro', start: hm(15, 15), end: hm(15, 45), rgb: '186,104,200' },
+];
+
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
 
@@ -117,6 +129,53 @@ export function sessionBoxes(
       }
       // A gap longer than 4 h (weekend / halt) starts a new box too.
       if (cur && b.timestamp - bars[i - 1].timestamp > 4 * HOUR) cur = null;
+      if (!cur) {
+        cur = { name: w.name, startIndex: i, endIndex: i, high: b.high, low: b.low, open: b.open, close: b.close, active: false };
+        boxes.push(cur);
+      } else {
+        cur.endIndex = i;
+        cur.high = Math.max(cur.high, b.high);
+        cur.low = Math.min(cur.low, b.low);
+        cur.close = b.close;
+      }
+    }
+    if (cur && cur.endIndex === bars.length - 1) cur.active = true;
+    out.push(...boxes.slice(-limit));
+  }
+  return out.sort((a, b) => a.startIndex - b.startIndex || a.name.localeCompare(b.name));
+}
+
+/**
+ * ICT macro boxes: one per occurrence of each macro window, over the bars that
+ * overlap it (a bar covers [open, open + interval)); on bars longer than the
+ * window, the one bar holding its midpoint, so 15 m–1 h charts still show them. Newest `limit` per window; empty above 1 h bars.
+ */
+export function ictMacros(
+  bars: readonly SessionBar[],
+  windows: readonly SessionWindow[] = ICT_MACROS,
+  opts: { timeZone?: string; limit?: number } = {},
+): SessionBox[] {
+  const { timeZone = 'America/New_York', limit = 2 } = opts;
+  const iv = barInterval(bars);
+  if (bars.length < 2 || iv <= 0 || iv > HOUR) return [];
+  const span = iv / 60_000;
+  const clock = localClock(timeZone);
+  const minutes = bars.map((b) => Math.floor((((clock(b.timestamp) % DAY) + DAY) % DAY) / 60_000));
+  const out: SessionBox[] = [];
+  for (const w of windows) {
+    const boxes: SessionBox[] = [];
+    let cur: SessionBox | null = null;
+    for (let i = 0; i < bars.length; i++) {
+      const m = minutes[i];
+      const b = bars[i];
+      // Bars shorter than the window: every overlapping bar. Longer bars: only the bar holding the window's midpoint.
+      const mid = (w.start + w.end) / 2;
+      const hit = span < w.end - w.start ? m < w.end && m + span > w.start : m <= mid && m + span > mid;
+      if (!hit) {
+        cur = null;
+        continue;
+      }
+      if (cur && b.timestamp - bars[i - 1].timestamp > 2 * HOUR) cur = null;
       if (!cur) {
         cur = { name: w.name, startIndex: i, endIndex: i, high: b.high, low: b.low, open: b.open, close: b.close, active: false };
         boxes.push(cur);

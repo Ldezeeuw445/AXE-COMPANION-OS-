@@ -5,8 +5,11 @@ import { equalHighsLows, premiumDiscount, type EqualLevel, type DealingRange } f
 import { liquiditySweeps, midnightOpen, previousPeriodLevels, swingPoints, type LevelBar } from "@/lib/chart/ta/levels";
 import {
   GAP_RGB,
+  ICT_MACROS,
   KILLZONES,
   SESSIONS,
+  barInterval,
+  ictMacros,
   openingGaps,
   sessionBoxes,
   vwapBands,
@@ -18,6 +21,7 @@ import {
 import { layoutLabels } from "@/lib/chart/ta/labelLayout";
 import { candlePatterns, macdDivergences, rsiDivergences, type CandlePattern, type Divergence } from "@/lib/chart/ta/patterns";
 import { chartPatterns, type ChartPattern } from "@/lib/chart/ta/chartPatterns";
+import { trendlinesWithBreaks, type Trendline, type TrendBreak } from "@/lib/chart/ta/trendlines";
 
 /**
  * Batches 1–2 (liquidity & ranges, sessions & VWAP σ) in the LuxAlgo look
@@ -45,6 +49,9 @@ export type LuxFlags = {
   macdDivergence?: boolean;
   candlePatterns?: boolean;
   chartPatterns?: boolean;
+  autoTrendlines?: boolean;
+  trendlineBreaks?: boolean;
+  ictMacros?: boolean;
 };
 
 export type LuxColors = {
@@ -75,12 +82,14 @@ export type LuxData = {
   week: ReturnType<typeof previousPeriodLevels>;
   month: ReturnType<typeof previousPeriodLevels>;
   midnight: ReturnType<typeof midnightOpen>;
-  sessions: Array<SessionBox & { rgb: string; killzone: boolean }>;
+  sessions: Array<SessionBox & { rgb: string; killzone: boolean; macro?: boolean; label?: string }>;
   gaps: OpeningGap[];
   vwap: VwapBands | null;
   divergences: Array<{ osc: "RSI" | "MACD"; d: Divergence }>;
   patterns: CandlePattern[];
   chartPatterns: ChartPattern[];
+  trendlines: Trendline[];
+  trendBreaks: TrendBreak[];
 };
 
 type LuxLevel = {
@@ -94,7 +103,8 @@ type LuxLevel = {
   zoneFill?: string;
 };
 type LuxSweep = { key: string; x0: number; x1: number; y: number; wickY: number; bullish: boolean };
-type LuxBox = { key: string; x0: number; x1: number; yTop: number; yBot: number; label: string; rgb: string; killzone: boolean };
+type LuxBox = { key: string; x0: number; x1: number; yTop: number; yBot: number; label: string; rgb: string; killzone: boolean; macro?: boolean };
+type LuxTrendline = { key: string; x1: number; y1: number; x2: number; y2: number; upper: boolean; active: boolean };
 type LuxDiv = { key: string; x1: number; y1: number; x2: number; y2: number; bullish: boolean; hidden: boolean; label: string };
 type LuxTag = { key: string; x: number; y: number; text: string; bullish: boolean | null; below: boolean };
 /** Chart pattern geometry (batch 4), same pieces as Trading OS's `tosLuxChartPattern` template. */
@@ -116,13 +126,13 @@ type LuxChartPattern = {
 };
 type LuxVwap = { line: string; u1: string; d1: string; u2: string; d2: string; fill1: string; fill2: string; lastY: number | null };
 
-export type LuxGeometry = { levels: LuxLevel[]; sweeps: LuxSweep[]; boxes: LuxBox[]; vwap: LuxVwap | null; divs: LuxDiv[]; tags: LuxTag[]; charts: LuxChartPattern[] };
+export type LuxGeometry = { levels: LuxLevel[]; sweeps: LuxSweep[]; boxes: LuxBox[]; vwap: LuxVwap | null; divs: LuxDiv[]; tags: LuxTag[]; charts: LuxChartPattern[]; trends: LuxTrendline[] };
 
-export const EMPTY_LUX: LuxGeometry = { levels: [], sweeps: [], boxes: [], vwap: null, divs: [], tags: [], charts: [] };
+export const EMPTY_LUX: LuxGeometry = { levels: [], sweeps: [], boxes: [], vwap: null, divs: [], tags: [], charts: [], trends: [] };
 const fmt = (p: number) => (Math.abs(p) >= 100 ? p.toFixed(2) : p.toFixed(5).replace(/0+$/, "").replace(/\.$/, ""));
 
 export function anyLuxFlag(f: LuxFlags): boolean {
-  return Boolean(f.sweeps || f.equalHL || f.premiumDiscount || f.pwhl || f.pmhl || f.midnightOpen || f.sessions || f.killzones || f.openingGaps || f.vwapBands || f.rsiDivergence || f.macdDivergence || f.candlePatterns || f.chartPatterns);
+  return Boolean(f.sweeps || f.equalHL || f.premiumDiscount || f.pwhl || f.pmhl || f.midnightOpen || f.sessions || f.killzones || f.openingGaps || f.vwapBands || f.rsiDivergence || f.macdDivergence || f.candlePatterns || f.chartPatterns || f.autoTrendlines || f.trendlineBreaks || f.ictMacros);
 }
 
 export function computeLuxData(candles: readonly RawCandle[], flags: LuxFlags): LuxData | null {
@@ -140,6 +150,21 @@ export function computeLuxData(candles: readonly RawCandle[], flags: LuxFlags): 
     volumes.push(Number.isFinite(v) ? v : null);
   }
   if (bars.length < 3) return null;
+  // ICT macros: above 15 m they are one bar wide and side by side — newest occurrence only, colour-coded boxes without labels.
+  const macros = () => {
+    if (!flags.ictMacros) return [];
+    const fine = barInterval(bars) <= 15 * 60_000;
+    const rgb = new Map(ICT_MACROS.map((w) => [w.name, w.rgb]));
+    return ictMacros(bars, ICT_MACROS, { limit: fine ? 2 : 1 }).map((b) => ({
+      ...b,
+      endIndex: Math.min(bars.length - 1, b.endIndex + 1),
+      rgb: rgb.get(b.name) ?? "255,193,7",
+      killzone: false,
+      macro: true,
+      label: fine ? b.name.replace(" Macro", "") : "",
+    }));
+  };
+  const trend = flags.autoTrendlines || flags.trendlineBreaks ? trendlinesWithBreaks(bars) : null;
   const tag = (windows: readonly SessionWindow[], killzone: boolean) => {
     const rgb = new Map(windows.map((w) => [w.name, w.rgb]));
     return sessionBoxes(bars, windows).map((b) => ({ ...b, rgb: rgb.get(b.name) ?? "34,211,238", killzone }));
@@ -154,7 +179,7 @@ export function computeLuxData(candles: readonly RawCandle[], flags: LuxFlags): 
     week: flags.pwhl ? previousPeriodLevels(bars, "week") : null,
     month: flags.pmhl ? previousPeriodLevels(bars, "month") : null,
     midnight: flags.midnightOpen ? midnightOpen(bars) : null,
-    sessions: [...(flags.sessions ? tag(SESSIONS, false) : []), ...(flags.killzones ? tag(KILLZONES, true) : [])],
+    sessions: [...(flags.sessions ? tag(SESSIONS, false) : []), ...(flags.killzones ? tag(KILLZONES, true) : []), ...macros()],
     gaps: flags.openingGaps ? openingGaps(bars) : [],
     vwap: flags.vwapBands ? vwapBands(bars.map((b, i) => ({ ...b, volume: volumes[i] }))) : null,
     divergences: [
@@ -163,6 +188,8 @@ export function computeLuxData(candles: readonly RawCandle[], flags: LuxFlags): 
     ],
     patterns: flags.candlePatterns ? candlePatterns(bars) : [],
     chartPatterns: flags.chartPatterns ? chartPatterns(bars) : [],
+    trendlines: flags.autoTrendlines && trend ? trend.lines : [],
+    trendBreaks: flags.trendlineBreaks && trend ? trend.breaks : [],
   };
 }
 
@@ -228,7 +255,8 @@ export function buildLuxGeometry(data: LuxData | null, handle: ChartCanvasHandle
     const yTop = yAt(b.high);
     const yBot = yAt(b.low);
     if (x0 == null || x1 == null || yTop == null || yBot == null) continue;
-    boxes.push({ key: `${b.killzone ? "kz" : "ses"}-${b.name}-${b.startIndex}`, x0, x1, yTop, yBot, label: b.killzone ? `${b.name} KZ` : b.name, rgb: b.rgb, killzone: b.killzone });
+    const label = b.macro ? (b.label ?? "") : b.killzone ? `${b.name} KZ` : b.name;
+    boxes.push({ key: `${b.macro ? "macro" : b.killzone ? "kz" : "ses"}-${b.name}-${b.startIndex}`, x0, x1, yTop, yBot, label, rgb: b.rgb, killzone: b.killzone, macro: b.macro });
   }
 
   let vwap: LuxVwap | null = null;
@@ -292,6 +320,22 @@ export function buildLuxGeometry(data: LuxData | null, handle: ChartCanvasHandle
     if (x == null || y == null) continue;
     tags.push({ key: `cp-${p.index}`, x, y: below ? y + 10 : y - 10, text: p.short, bullish: p.bullish, below });
   }
+  // Batch 5: trendline break "B" tags (bullish below the bar, bearish above).
+  for (const b of data.trendBreaks) {
+    const x = xAt(b.index);
+    const y = yAt(b.bullish ? bars[b.index].low : bars[b.index].high);
+    if (x == null || y == null) continue;
+    tags.push({ key: `tlb-${b.index}-${b.bullish}`, x, y: b.bullish ? y + 10 : y - 10, text: "B", bullish: b.bullish, below: b.bullish });
+  }
+  const trends: LuxTrendline[] = [];
+  for (const l of data.trendlines) {
+    const x1 = xAt(l.from.index);
+    const x2 = xAt(l.to.index);
+    const y1 = yAt(l.from.price);
+    const y2 = yAt(l.to.price);
+    if (x1 == null || x2 == null || y1 == null || y2 == null) continue;
+    trends.push({ key: `tl-${l.kind}-${l.from.index}`, x1, y1, x2, y2, upper: l.kind === "upper", active: l.active });
+  }
   const charts: LuxChartPattern[] = [];
   for (const p of data.chartPatterns) {
     const P = (q: { index: number; price: number }) => {
@@ -334,7 +378,7 @@ export function buildLuxGeometry(data: LuxData | null, handle: ChartCanvasHandle
       labelY: lab.y + (p.bullish ? 12 : -12),
     });
   }
-  return { levels, sweeps, boxes, vwap, divs, tags, charts };
+  return { levels, sweeps, boxes, vwap, divs, tags, charts, trends };
 }
 
 const FONT = "ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -382,12 +426,13 @@ function placePills(pills: PillSpec[], fixed: Array<{ x: number; y: number; w: n
 }
 
 export function LuxLevelsOverlay({ geom, plotRight, plotBottom, colors }: { geom: LuxGeometry; plotRight: number; plotBottom?: number; colors: LuxColors }) {
-  if (geom.levels.length === 0 && geom.sweeps.length === 0 && geom.boxes.length === 0 && !geom.vwap && geom.divs.length === 0 && geom.tags.length === 0 && geom.charts.length === 0) return null;
+  if (geom.levels.length === 0 && geom.sweeps.length === 0 && geom.boxes.length === 0 && !geom.vwap && geom.divs.length === 0 && geom.tags.length === 0 && geom.charts.length === 0 && geom.trends.length === 0) return null;
   const pillX = plotRight - 4;
   const v = geom.vwap;
   const pills: PillSpec[] = [];
   for (const b of geom.boxes) {
-    pills.push({ key: `p-${b.key}`, x: b.x0, y: b.killzone ? b.yBot + 9 : b.yTop - 9, label: b.label, color: `rgba(${b.rgb},0.9)`, anchor: "start", priority: b.killzone ? 1 : 2 });
+    if (!b.label) continue;
+    pills.push({ key: `p-${b.key}`, x: b.x0, y: b.killzone ? b.yBot + 9 : b.yTop - 9, label: b.label, color: `rgba(${b.rgb},0.9)`, anchor: "start", priority: b.macro ? 0 : b.killzone ? 1 : 2 });
   }
   if (v && v.lastY != null) pills.push({ key: "p-vwap", x: pillX, y: v.lastY, label: "VWAP", color: colors.vwap, anchor: "end", priority: 5 });
   for (const l of geom.levels) if (l.label) pills.push({ key: `p-${l.key}`, x: pillX, y: l.y, label: l.label, color: l.color, anchor: "end", priority: 4 });
@@ -420,7 +465,7 @@ export function LuxLevelsOverlay({ geom, plotRight, plotBottom, colors }: { geom
         const h = Math.max(1, b.yBot - b.yTop);
         return (
           <g key={b.key}>
-            <rect x={b.x0} y={b.yTop} width={w} height={h} fill={`rgba(${b.rgb},${b.killzone ? 0.13 : 0.06})`} />
+            <rect x={b.x0} y={b.yTop} width={w} height={h} fill={`rgba(${b.rgb},${b.macro ? 0.16 : b.killzone ? 0.13 : 0.06})`} />
             <line x1={b.x0} x2={b.x0 + w} y1={b.yTop} y2={b.yTop} stroke={color} strokeWidth={1} strokeDasharray="3 3" />
             <line x1={b.x0} x2={b.x0 + w} y1={b.yBot} y2={b.yBot} stroke={color} strokeWidth={1} strokeDasharray="3 3" />
           </g>
@@ -459,6 +504,16 @@ export function LuxLevelsOverlay({ geom, plotRight, plotBottom, colors }: { geom
             <text x={s.x1} y={markY + 3.2} textAnchor="middle" fontFamily={FONT} fontSize="9.5" fontWeight="700" fill={colors.pillBg}>
               $
             </text>
+          </g>
+        );
+      })}
+      {geom.trends.map((t) => {
+        // LuxAlgo colours: upper (pivot-high) lines teal, lower lines red — the colour of the break they lead to.
+        const color = t.upper ? colors.bull : colors.bear;
+        return (
+          <g key={t.key}>
+            <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke={color} strokeWidth={t.active ? 1.6 : 1.2} />
+            <circle cx={t.x1} cy={t.y1} r={1.8} fill={color} />
           </g>
         );
       })}

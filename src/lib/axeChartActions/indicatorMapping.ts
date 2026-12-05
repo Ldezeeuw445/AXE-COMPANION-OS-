@@ -25,6 +25,9 @@ export const SMC_FLAG_KEYS = [
   "macdDivergence",
   "candlePatterns",
   "chartPatterns",
+  "autoTrendlines",
+  "trendlineBreaks",
+  "ictMacros",
 ] as const;
 
 export const INDICATOR_FLAG_KEYS = [
@@ -164,6 +167,23 @@ const SMC_ALIASES: Record<string, SmcFlagKey> = {
   pennant: "chartPatterns",
   pennants: "chartPatterns",
   "flags and pennants": "chartPatterns",
+  "auto trendlines": "autoTrendlines",
+  "auto trendline": "autoTrendlines",
+  "trendlines": "autoTrendlines",
+  "trendline": "autoTrendlines",
+  "trend lines": "autoTrendlines",
+  "trendlines with breaks": "autoTrendlines",
+  "luxalgo trendlines": "autoTrendlines",
+  "trendline breaks": "trendlineBreaks",
+  "trendline break": "trendlineBreaks",
+  "trend line breaks": "trendlineBreaks",
+  "break tags": "trendlineBreaks",
+  "b tags": "trendlineBreaks",
+  "ict macros": "ictMacros",
+  "ict macro": "ictMacros",
+  macros: "ictMacros",
+  "macro times": "ictMacros",
+  "algo macros": "ictMacros",
 };
 
 const INDICATOR_ALIASES: Record<string, IndicatorFlagKey> = {

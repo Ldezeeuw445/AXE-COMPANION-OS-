@@ -7,7 +7,8 @@ import { equalHighsLows, premiumDiscount } from '../liquidity';
 import { chartPatterns, zigzagPivots } from '../chartPatterns';
 import { layoutLabels } from '../labelLayout';
 import { candlePatterns, macdDivergences, macdLine, rsi, rsiDivergences } from '../patterns';
-import { KILLZONES, SESSIONS, openingGaps, sessionBoxes, vwapBands } from '../sessions';
+import { ICT_MACROS, KILLZONES, SESSIONS, ictMacros, openingGaps, sessionBoxes, vwapBands } from '../sessions';
+import { trendlinesWithBreaks, wilderAtr } from '../trendlines';
 import { liquiditySweeps, midnightOpen, previousPeriodLevels, swingPoints, type LevelBar } from '../levels';
 
 export type ParityCandle = { time: string; open: number; high: number; low: number; close: number; volume?: number };
@@ -59,4 +60,15 @@ export function computeBatch3(candles: readonly ParityCandle[]) {
 export function computeBatch4(candles: readonly ParityCandle[]) {
   const bars = candles.map((c) => ({ high: c.high, low: c.low, close: c.close }));
   return { pivots: zigzagPivots(bars), patterns: chartPatterns(bars) };
+}
+
+/** Batch 5: auto trendlines with breaks (B tags), Wilder ATR samples, ICT macros. */
+export function computeBatch5(candles: readonly ParityCandle[]) {
+  const bars = candles.map((c) => ({ timestamp: Date.parse(c.time), open: c.open, high: c.high, low: c.low, close: c.close }));
+  return {
+    trendlines: trendlinesWithBreaks(bars),
+    trendlines7: trendlinesWithBreaks(bars, { length: 7, mult: 1.5, limit: 6 }),
+    atr: wilderAtr(bars).filter((_, i) => i % 10 === 0),
+    macros: ictMacros(bars, ICT_MACROS, { limit: 10 }),
+  };
 }
