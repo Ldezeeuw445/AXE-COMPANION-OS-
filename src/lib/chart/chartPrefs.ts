@@ -212,6 +212,10 @@ const SMC_LABELS: Record<string, string> = {
   pwhl: "Previous week high / low",
   pmhl: "Previous month high / low",
   midnightOpen: "NY midnight open",
+  sessions: "Sessions",
+  killzones: "ICT killzones",
+  openingGaps: "Opening gaps (NWOG / NDOG)",
+  vwapBands: "VWAP σ bands",
 };
 
 function enabledFlags(raw: string | undefined, labels: Record<string, string>): string[] {

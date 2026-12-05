@@ -17,6 +17,10 @@ export const SMC_FLAG_KEYS = [
   "pwhl",
   "pmhl",
   "midnightOpen",
+  "sessions",
+  "killzones",
+  "openingGaps",
+  "vwapBands",
 ] as const;
 
 export const INDICATOR_FLAG_KEYS = [
@@ -85,6 +89,27 @@ const SMC_ALIASES: Record<string, SmcFlagKey> = {
   "previous month low": "pmhl",
   "midnight open": "midnightOpen",
   "ny midnight open": "midnightOpen",
+  sessions: "sessions",
+  session: "sessions",
+  "trading sessions": "sessions",
+  "asia session": "sessions",
+  "london session": "sessions",
+  "new york session": "sessions",
+  killzones: "killzones",
+  killzone: "killzones",
+  "kill zones": "killzones",
+  "ict killzones": "killzones",
+  kz: "killzones",
+  nwog: "openingGaps",
+  ndog: "openingGaps",
+  "opening gaps": "openingGaps",
+  "new week opening gap": "openingGaps",
+  "new day opening gap": "openingGaps",
+  "vwap bands": "vwapBands",
+  "vwap sigma": "vwapBands",
+  "vwap sigma bands": "vwapBands",
+  "vwap σ bands": "vwapBands",
+  "vwap deviation bands": "vwapBands",
 };
 
 const INDICATOR_ALIASES: Record<string, IndicatorFlagKey> = {
