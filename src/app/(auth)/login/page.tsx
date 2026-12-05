@@ -61,7 +61,8 @@ export default async function LoginPage({
               alt="AXE Companion OS"
               width={1172}
               height={111}
-              priority
+              loading="eager"
+              fetchPriority="high"
               unoptimized
               className="h-auto w-[270px] object-contain"
               style={{ mixBlendMode: "screen" }}

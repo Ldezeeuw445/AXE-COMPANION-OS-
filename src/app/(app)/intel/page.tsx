@@ -5,12 +5,13 @@ import { AxeTopBarInjector } from "@/components/axe/AxeTopBarInjector";
 import { type AxeToolbarSection } from "@/components/axe/AxeContextToolbar";
 import { LiveStatusReporter } from "@/components/shell/LiveStatusReporter";
 import { listWatchlistItems } from "@/app/(app)/settings/actions";
-import { isOffExchangeVolume, loadIntelSnapshot, type IntelProviderStatus } from "@/lib/intel/intelClient";
+import { isOffExchangeVolume, loadIntelSnapshot } from "@/lib/intel/intelClient";
 import { liveActivityLabel } from "@/lib/intel/chokepointActivity";
 import { IntelAiChat } from "@/components/intel/IntelAiChat";
 import { CorrelateButton } from "@/components/intel/CorrelateButton";
 import { CorrelationEngine } from "@/components/intel/CorrelationEngine";
 import { ConvictionEngine } from "@/components/intel/ConvictionEngine";
+import { InlineStatus } from "@/components/intel/IntelProviderStatus";
 
 const DEFAULT_SYMBOL = "XAUUSD";
 
@@ -841,34 +842,6 @@ function seismicMarketTag(c: { eventType: string; region: string; notes: string;
   if (mag >= 6) return { label: "Potential disruption", color: "text-amber-200/70" };
 
   return { label: "Low market impact", color: "text-tos-dim" };
-}
-
-function InlineStatus({ providers, id }: { providers: IntelProviderStatus[]; id: string }) {
-  const p = providers.find((pv) => pv.id === id);
-  if (!p) return null;
-  // INTEL-FREE: a feed that answered with cached rows because every live source
-  // failed must read "cached", not "live". Hover shows the proxy's reason.
-  const amber = p.state === "error" || p.state === "stale";
-  const dot = p.state === "live" ? "bg-emerald-300" : amber ? "bg-amber-300/85" : "bg-white/25";
-  const text =
-    p.state === "live"
-      ? "live"
-      : p.state === "stale"
-        ? "cached"
-        : p.state === "error"
-          ? "error"
-          : "off";
-  const textColor =
-    p.state === "live" ? "text-emerald-300/80" : amber ? "text-amber-300/80" : "text-tos-dim";
-  return (
-    <span
-      className={`inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider ${textColor}`}
-      title={p.reason ?? p.description}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden />
-      {text}
-    </span>
-  );
 }
 
 function Tile({

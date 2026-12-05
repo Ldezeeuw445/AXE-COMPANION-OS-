@@ -24,7 +24,8 @@ export function BrandMark({
         width={Math.max(1, Math.floor(size * 0.78))}
         height={Math.max(1, Math.floor(size * 0.78))}
         className="h-auto w-auto"
-        priority
+        loading="eager"
+        fetchPriority="high"
         unoptimized
       />
     </div>

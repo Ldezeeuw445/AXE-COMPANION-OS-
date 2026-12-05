@@ -18,6 +18,27 @@ export type ProviderTile<Id extends string = string> = {
   reason?: string;
 };
 
+/** Overall freshness must agree with the individual source badges. */
+export function intelFeedHealth(feeds: { live: boolean; state: IntelProviderState }[]) {
+  const hasLiveData = feeds.some((feed) => feed.live);
+  const hasCachedData = feeds.some((feed) => feed.state === "stale");
+  const unavailable = feeds.some((feed) => feed.state === "error");
+  const state: "fresh" | "stale" | "empty" = hasCachedData || (hasLiveData && unavailable)
+    ? "stale"
+    : hasLiveData ? "fresh" : "empty";
+  return {
+    hasLiveData,
+    state,
+    message: hasCachedData
+      ? "Some feeds are unavailable right now. Their panels show the last good rows, marked CACHED; open the source badge for the reason."
+      : unavailable
+        ? "Some feeds are unavailable right now. See each source badge for the reason."
+        : hasLiveData
+          ? undefined
+          : "No cached intel rows yet. AXE Intel will retry without exposing runtime errors.",
+  };
+}
+
 /** Upper bound on how many source reasons end up in one tile. */
 const MAX_REASONS = 3;
 
@@ -63,12 +84,13 @@ export function providerTile<Id extends string>(
   staleReason?: string,
 ): ProviderTile<Id> {
   if (ok && staleReason) {
+    const reason = userFacingProxyError(staleReason);
     return {
       id,
       label,
       state: "stale",
-      description: `${description} — showing cached rows; live source unavailable: ${staleReason}`,
-      reason: staleReason,
+      description: `${description} — showing cached rows; live source unavailable: ${reason}`,
+      reason,
     };
   }
   if (ok) return { id, label, state: "live", description };

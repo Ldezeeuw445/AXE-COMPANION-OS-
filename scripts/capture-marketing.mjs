@@ -2,7 +2,8 @@
  * Captures phone-frame screenshots for the homepage.
  *
  * Prerequisite: production server running, e.g.
- *   npm run build && npm run start
+ *   npm run build && AXE_PROBE_ROUTES=1 npm run start
+ * (/marketing/* 404s without that flag; see src/lib/marketing/probeRoutes.ts.)
  * Then:
  *   npm run capture:marketing
  *
@@ -29,7 +30,7 @@ async function waitForServer(url, tries = 45) {
     await new Promise((r) => setTimeout(r, 1000));
   }
   throw new Error(
-    `Could not reach ${url}. Start the app: npm run build && npm run start`
+    `Could not reach ${url}. Start the app: npm run build && AXE_PROBE_ROUTES=1 npm run start`
   );
 }
 

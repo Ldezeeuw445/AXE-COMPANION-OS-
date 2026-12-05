@@ -24,7 +24,8 @@ export function LandingHeader() {
               alt="AXE Companion"
               width={1172}
               height={111}
-              priority
+              loading="eager"
+              fetchPriority="high"
               unoptimized
             />
           </Link>

@@ -1,9 +1,7 @@
 import "server-only";
 import { getSupabaseKey } from "@/lib/env";
-import {
-  staleReasonFromProxy,
-  type IntelProviderState,
-} from "@/lib/intel/providerStatus";
+import { intelFeedHealth, type IntelProviderState } from "@/lib/intel/providerStatus";
+import { intelFallback, readIntelProxyResponse, type IntelEnvelope } from "@/lib/intel/proxyResponse";
 import { resolveFeed, type CachedFeed } from "@/lib/intel/feedCache";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/serviceRole";
 import { chokepointBox, type ChokepointLiveActivity } from "@/lib/intel/chokepointActivity";
@@ -291,11 +289,6 @@ type IntelAction =
   | "cyberThreats"
   | "militaryRadar"
   | "emergencyMonitor";
-
-/** `staleReason` is set when the proxy served cached rows because live sources failed. */
-type IntelEnvelope<T> =
-  | { ok: true; data: T; staleReason?: string }
-  | { ok: false; error: string };
 
 /** The proxy-backed feeds that fall back to their own last good rows. */
 type MarketFeedId =
@@ -940,75 +933,30 @@ async function callIntelProxy<T>(
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = getSupabaseKey();
   if (!url || !anonKey) {
-    const db = await loadIntelFromDb<T>(action, args);
-    return db.ok ? db : { ok: false, error: "missing_supabase_env" };
+    return intelFallback("missing_supabase_env", () => loadIntelFromDb<T>(action, args));
   }
 
   const proxyAction = PROXY_ACTION_MAP[action] ?? action;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), INTEL_PROXY_TIMEOUT_MS);
   try {
-    const res = await fetch(`${url}/functions/v1/intel-proxy`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${anonKey}`,
-        apikey: anonKey,
-      },
-      signal: ctrl.signal,
-      body: JSON.stringify({ action: proxyAction, args }),
-      next: { revalidate: REVALIDATE_SECONDS, tags: [`intel:${action}`] },
+    return await readIntelProxyResponse({
+      request: () => fetch(`${url}/functions/v1/intel-proxy`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${anonKey}`,
+          apikey: anonKey,
+        },
+        signal: ctrl.signal,
+        body: JSON.stringify({ action: proxyAction, args }),
+        next: { revalidate: REVALIDATE_SECONDS, tags: [`intel:${action}`] },
+      }),
+      normalize: (data) => normalizeProxyPayload<T>(action, data),
+      loadFallback: () => loadIntelFromDb<T>(action, args),
+      timeoutMs: INTEL_PROXY_TIMEOUT_MS,
+      fallbackOnEmpty: !DB_ONLY_ACTIONS.has(action),
     });
-    if (!res.ok) {
-      const db = await loadIntelFromDb<T>(action, args);
-      if (db.ok) return db;
-      const body = await res.text().catch(() => "");
-      return { ok: false, error: `intel_proxy_${res.status}:${body.slice(0, 120)}` };
-    }
-    const json = (await res.json()) as {
-      ok?: boolean;
-      data?: unknown;
-      error?: string;
-      message?: string;
-      source?: unknown;
-      unavailable?: unknown;
-    };
-    if (!json.ok) {
-      const db = await loadIntelFromDb<T>(action, args);
-      if (db.ok) return db;
-      const unavailable =
-        Array.isArray(json.unavailable) && json.unavailable.length > 0
-          ? ` (${json.unavailable.slice(0, 3).join("; ")})`
-          : "";
-      return {
-        ok: false,
-        error: `${json.message ?? json.error ?? "intel_proxy_unknown_error"}${unavailable}`,
-      };
-    }
-    const normalized = normalizeProxyPayload<T>(action, json.data);
-    if (action === "marketTide" && (normalized == null || normalized === undefined)) {
-      const db = await loadIntelFromDb<T>(action, args);
-      if (db.ok && db.data != null) return db;
-    }
-    if (
-      Array.isArray(normalized) &&
-      normalized.length === 0 &&
-      !DB_ONLY_ACTIONS.has(action)
-    ) {
-      const db = await loadIntelFromDb<T>(action, args);
-      if (db.ok && Array.isArray(db.data) && db.data.length > 0) return db;
-    }
-    const staleReason = staleReasonFromProxy(json);
-    return staleReason
-      ? { ok: true, data: normalized, staleReason }
-      : { ok: true, data: normalized };
-  } catch (e) {
-    const db = await loadIntelFromDb<T>(action, args);
-    if (db.ok) return db;
-    if (e instanceof Error && e.name === "AbortError") {
-      return { ok: false, error: `intel_proxy_timeout_${INTEL_PROXY_TIMEOUT_MS}ms` };
-    }
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
   } finally {
     clearTimeout(timer);
   }
@@ -1080,7 +1028,7 @@ export async function loadIntelSnapshot(opts?: {
   const cacheKey = (opts?.symbol ?? "market").toUpperCase();
   const cached = snapshotCache.get(cacheKey);
   if (cached && Date.now() - cached.savedAt < SNAPSHOT_FRESH_MS) {
-    return markCache(cached.snapshot, "fresh", cached.savedAt, cached.snapshot.cache.message);
+    return markCache(cached.snapshot, cached.snapshot.cache.state, cached.savedAt, cached.snapshot.cache.message);
   }
 
   const inflight = snapshotInflight.get(cacheKey);
@@ -1159,7 +1107,6 @@ async function fetchIntelSnapshot(
   const now = Date.now();
   const priorFeeds = cached?.feeds ?? {};
   const nextFeeds: Partial<Record<MarketFeedId, CachedFeed<unknown>>> = {};
-  let anyFromCache = false;
   const hasArrayRows = (v: unknown) => Array.isArray(v) && v.length > 0;
   function feed<T>(
     id: MarketFeedId,
@@ -1181,7 +1128,6 @@ async function fetchIntelSnapshot(
       maxAgeMs: SNAPSHOT_STALE_MS,
     });
     if (r.cache) nextFeeds[id] = r.cache as CachedFeed<unknown>;
-    if (r.fromCache) anyFromCache = true;
     return r;
   }
 
@@ -1211,11 +1157,15 @@ async function fetchIntelSnapshot(
   const militaryLive = militaryFeed.rows;
   const emergencyLive = emergencyFeed.rows;
 
-  // Rows on screen from this round; our own cached rows do not count as live.
+  // Neither our own cache nor a proxy/DB fallback counts as live data.
   const marketFeeds = [insiderFeed, senateFeed, darkPoolFeed, optionsFeed, tideFeed, jetsFeed, vesselFeed, chokepointFeed, conflictFeed];
-  const hasLiveData =
-    marketFeeds.some((f) => !f.fromCache && f.status.state !== "off" && f.status.state !== "error") ||
-    Boolean(energyLive.length || cyberLive.length || militaryLive.length);
+  const health = intelFeedHealth([
+    ...marketFeeds.map((f) => ({ live: f.live, state: f.status.state })),
+    ...[energyFeed, cyberFeed, militaryFeed, emergencyFeed].map((f) => ({
+      live: f.rows.length > 0 && f.status.state === "live",
+      state: f.status.state,
+    })),
+  ]);
 
   const providers: IntelProviderStatus[] = [
     ...marketFeeds.map((f) => f.status),
@@ -1241,19 +1191,15 @@ async function fetchIntelSnapshot(
     military: militaryLive,
     emergency: emergencyLive,
     providers,
-    hasLiveData,
+    hasLiveData: health.hasLiveData,
     cache: {
-      state: hasLiveData ? "fresh" : anyFromCache ? "stale" : "empty",
+      state: health.state,
       ageSeconds: null,
-      message: anyFromCache
-        ? "Some feeds are unavailable right now. Their panels show the last good rows, marked CACHED; hover the badge for the reason."
-        : hasLiveData
-          ? undefined
-          : "No cached intel rows yet. AXE Intel will retry without exposing runtime errors.",
+      message: health.message,
     },
   };
 
-  if (hasLiveData) {
+  if (health.hasLiveData) {
     snapshotCache.set((opts?.symbol ?? "market").toUpperCase(), {
       snapshot,
       savedAt: now,
