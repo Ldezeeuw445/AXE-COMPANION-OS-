@@ -30,7 +30,7 @@ export function intelFeedHealth(feeds: { live: boolean; state: IntelProviderStat
     hasLiveData,
     state,
     message: hasCachedData
-      ? "Some feeds are unavailable right now. Their panels show the last good rows, marked CACHED; hover the badge for the reason."
+      ? "Some feeds are unavailable right now. Their panels show the last good rows, marked CACHED; open the source badge for the reason."
       : unavailable
         ? "Some feeds are unavailable right now. See each source badge for the reason."
         : hasLiveData
