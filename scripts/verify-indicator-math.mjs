@@ -459,7 +459,7 @@ check("the chart layer uses one trading day for all five overlays", () => {
   assert.ok(/sessionDayKey\(candle\.time, timeZone\)/.test(layer));
   assert.ok(/sessionVwap\(mathCandles, sessionZone\)/.test(layer));
   assert.ok(
-    /pal, sessionZone\]/.test(layer),
+    /\[[^\]]*\bsessionZone\b[^\]]*\]\);/.test(layer),
     "the zone must be a memo dependency or an account switch keeps the old day",
   );
   const math = readFileSync("src/lib/chart/indicatorMath.ts", "utf8");
